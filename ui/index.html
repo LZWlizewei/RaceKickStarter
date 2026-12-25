@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RaceKickStarter</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Sidebar: Profiles & Scripts Directory -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M7 4.5L19.5 12L7 19.5L10.2 12L7 4.5Z" fill="url(#rks-grad)" />
+            <defs>
+              <linearGradient id="rks-grad" x1="7" y1="4.5" x2="19.5" y2="19.5" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#ff4d3d" />
+                <stop offset="1" stop-color="#ffa726" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>RaceKickStarter</h1>
+          <span>Zero-overhead Launch Generator</span>
+        </div>
+      </div>
+
+      <div class="sidebar-section-header">
+        <span>Profiles</span>
+        <button id="btn-new-profile" class="btn-icon-text" title="Create a new launch profile">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          New
+        </button>
+      </div>
+
+      <div id="profile-list" class="profile-list" role="list"></div>
+
+      <div class="sidebar-footer">
+        <div class="scripts-dir-header">
+          <span class="field-caption">Scripts Directory</span>
+          <div class="scripts-dir-actions">
+            <button id="btn-open-scripts-dir" class="link-btn" title="Open scripts folder in Explorer">Open</button>
+            <button id="btn-pick-scripts-dir" class="link-btn" title="Choose where launch scripts are generated">Change</button>
+          </div>
+        </div>
+        <div id="scripts-dir-display" class="scripts-dir-path" title=""></div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <div id="workspace-empty" class="workspace-empty hidden">
+        <h2>No Launch Profile Selected</h2>
+        <p>Create a profile to arrange your simulator drivers, plugins, and game executable.</p>
+        <button id="btn-empty-new-profile" class="btn btn-primary">Create Profile</button>
+      </div>
+
+      <div id="workspace-content" class="workspace-content">
+        <!-- Profile Header -->
+        <header class="profile-header">
+          <div class="profile-identity">
+            <div class="icon-picker-wrap">
+              <button id="btn-pick-icon" class="icon-tile" title="Choose shortcut icon (.ico or .exe)">
+                <img id="profile-icon-img" class="hidden" alt="Profile icon" />
+                <span id="profile-icon-fallback" class="icon-fallback"></span>
+                <span class="icon-hover-badge">Icon</span>
+              </button>
+              <button id="btn-clear-icon" class="icon-clear-btn hidden" title="Clear icon">&times;</button>
+            </div>
+
+            <div class="profile-meta">
+              <div class="profile-title-row">
+                <input
+                  id="input-profile-name"
+                  class="profile-name-input"
+                  type="text"
+                  placeholder="Profile name (e.g. iRacing Rig)"
+                  spellcheck="false"
+                />
+                <span id="save-indicator" class="save-indicator">Saved</span>
+              </div>
+              <div class="profile-stats">
+                <span id="profile-summary"></span>
+                <span class="stat-sep">&middot;</span>
+                <span id="profile-icon-label" class="icon-path-label">No shortcut icon selected</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="profile-actions">
+            <button id="btn-delete-profile" class="btn btn-ghost-danger" title="Delete this profile">
+              <svg viewBox="0 0 16 16" fill="none"><path d="M3 4.5h10M6.2 4.5V3.3c0-.4.3-.8.8-.8h2c.5 0 .8.4.8.8v1.2m-5.3 0l.6 8.2c0 .5.4.8.9.8h4c.5 0 .9-.3.9-.8l.6-8.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button id="btn-generate-shortcut" class="btn btn-accent" title="Generate standalone launch script and Desktop .lnk shortcut">
+              <svg viewBox="0 0 16 16" fill="none"><path d="M9.5 2.5H13.5V6.5M13.5 2.5L7 9M12.5 9.5V12.5C12.5 13.05 12.05 13.5 11.5 13.5H3.5C2.95 13.5 2.5 13.05 2.5 12.5V4.5C2.5 3.95 2.95 3.5 3.5 3.5H6.5" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Generate Shortcut
+            </button>
+            <button id="btn-launch-now" class="btn btn-launch" title="Launch this sequence directly from RaceKickStarter">
+              <svg viewBox="0 0 16 16" fill="none"><path d="M4.5 3L13 8L4.5 13V3Z" fill="currentColor"/></svg>
+              Launch Now
+            </button>
+          </div>
+        </header>
+
+        <!-- Sequence Canvas -->
+        <section class="sequence-scroll">
+          <div class="sequence-toolbar">
+            <div>
+              <h2>Launch Sequence</h2>
+              <p class="sequence-hint">Drag cards by the grip handle to reorder. Delays pause between consecutive apps.</p>
+            </div>
+            <div class="sequence-add-group">
+              <button id="btn-add-browse" class="btn btn-subtle">
+                <svg viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                Browse &amp; Add App
+              </button>
+              <button id="btn-add-blank" class="btn btn-ghost">Add Blank Step</button>
+            </div>
+          </div>
+
+          <div id="sequence-list" class="sequence-list"></div>
+
+          <div id="sequence-empty" class="sequence-empty hidden">
+            <p>No applications in this sequence yet.</p>
+            <button id="btn-empty-add-app" class="btn btn-subtle">Browse for First Application</button>
+          </div>
+        </section>
+
+        <!-- Collapsible Generated Script Preview -->
+        <section class="preview-drawer" id="preview-drawer">
+          <button id="btn-toggle-preview" class="preview-toggle" aria-expanded="false">
+            <span class="preview-toggle-left">
+              <svg class="chevron" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Generated Launch Script Preview</span>
+              <code id="preview-filename" class="preview-filename"></code>
+            </span>
+            <span class="preview-note">Runs silently via Desktop shortcut — zero GUI overhead</span>
+          </button>
+          <pre id="script-preview-code" class="preview-code hidden"></pre>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
