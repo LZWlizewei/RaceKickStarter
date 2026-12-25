@@ -89,13 +89,17 @@ pub fn generate(profile: &LaunchProfile) -> Result<GeneratedShortcut, String> {
     let stem = sanitise_filename(&profile.name);
     let shortcut_path = desktop_dir()?.join(format!("{stem}.lnk"));
     let generated_icon = icon::generate_profile_ico(profile, &stem)?;
+    let fallback_app_icon = std::env::current_exe()
+        .ok()
+        .map(|p| p.to_string_lossy().into_owned());
     let icon_str = generated_icon
         .as_ref()
         .map(|p| p.to_string_lossy().into_owned())
         .or_else(|| {
-            let fallback = profile.icon_path.trim();
-            (!fallback.is_empty()).then(|| fallback.to_owned())
-        });
+            let manual = profile.icon_path.trim();
+            (!manual.is_empty()).then(|| manual.to_owned())
+        })
+        .or(fallback_app_icon);
 
     let runner_args = format!(r#"--profile "{}""#, profile.id);
     let working_dir = runner.parent().unwrap_or_else(|| Path::new("."));
@@ -143,12 +147,16 @@ fn create_windows_shortcut(
     icon_path: Option<&str>,
     description: &str,
 ) -> Result<(), String> {
+    use std::ffi::c_void;
     use windows::core::{Interface, HSTRING};
     use windows::Win32::System::Com::{
         CoCreateInstance, CoInitializeEx, CoUninitialize, IPersistFile, CLSCTX_INPROC_SERVER,
         COINIT_APARTMENTTHREADED,
     };
-    use windows::Win32::UI::Shell::{IShellLinkW, ShellLink};
+    use windows::Win32::UI::Shell::{
+        IShellLinkW, SHChangeNotify, ShellLink, SHCNE_ASSOCCHANGED, SHCNE_UPDATEITEM, SHCNF_IDLIST,
+        SHCNF_PATHW,
+    };
     use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
     unsafe {
@@ -178,9 +186,19 @@ fn create_windows_shortcut(
             let persist: IPersistFile = link
                 .cast()
                 .map_err(|e| format!("Failed to query IPersistFile: {e}"))?;
+            let lnk_hstr = HSTRING::from(lnk_path.as_os_str());
             persist
-                .Save(&HSTRING::from(lnk_path.as_os_str()), true)
+                .Save(&lnk_hstr, true)
                 .map_err(|e| format!("Failed to save desktop shortcut: {e}"))?;
+
+            // Notify Windows Explorer immediately so the Desktop shortcut reflects the new icon.
+            SHChangeNotify(
+                SHCNE_UPDATEITEM,
+                SHCNF_PATHW,
+                Some(lnk_hstr.as_ptr() as *const c_void),
+                None,
+            );
+            SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, None, None);
             Ok(())
         })();
 

@@ -39,6 +39,7 @@ pub fn resolve_icon_source(profile: &LaunchProfile) -> Option<String> {
 }
 
 /// Builds a multi-resolution `.ico` composited with the `01-Apex` Kickstarter badge layers.
+/// Uses a content hash in the filename so Windows Explorer never displays a stale cached icon.
 pub fn generate_profile_ico(
     profile: &LaunchProfile,
     sanitised_stem: &str,
@@ -52,11 +53,38 @@ pub fn generate_profile_ico(
     }
 
     let extracted = extract_source_rgba(source_path)?;
+    let ico_bytes = build_badged_ico_bytes(&extracted)?;
+    let hash = fnv1a_32(&ico_bytes);
+
     let dir = generated_icons_dir();
     fs::create_dir_all(&dir).map_err(|e| format!("Failed to create icons directory: {e}"))?;
-    let out_path = dir.join(format!("{sanitised_stem}.ico"));
-    write_badged_ico(&extracted, &out_path)?;
+
+    // Remove previous generated icon files for this profile before writing the new hashed file.
+    let old_exact = format!("{sanitised_stem}.ico");
+    let old_prefix = format!("{sanitised_stem}-");
+    if let Ok(entries) = fs::read_dir(&dir) {
+        for entry in entries.flatten() {
+            if let Some(name) = entry.file_name().to_str() {
+                if name == old_exact || (name.starts_with(&old_prefix) && name.ends_with(".ico")) {
+                    let _ = fs::remove_file(entry.path());
+                }
+            }
+        }
+    }
+
+    let out_path = dir.join(format!("{sanitised_stem}-{hash:08x}.ico"));
+    fs::write(&out_path, ico_bytes)
+        .map_err(|e| format!("Failed to write composited icon: {e}"))?;
     Ok(Some(out_path))
+}
+
+fn fnv1a_32(data: &[u8]) -> u32 {
+    let mut hash: u32 = 0x811c_9dc5;
+    for &byte in data {
+        hash ^= u32::from(byte);
+        hash = hash.wrapping_mul(0x0100_0193);
+    }
+    hash
 }
 
 /// Renders a 128 px PNG data URI preview of a source icon composited with the `01-Apex` badge.
@@ -299,8 +327,8 @@ fn compose_frame(source: &RgbaImage, size: u32, badge_png: &[u8]) -> Result<Rgba
     Ok(canvas)
 }
 
-/// Writes a valid 10-size Windows `.ico` using the per-size `01-Apex` badge overlays.
-pub fn write_badged_ico(source: &RgbaImage, out_path: &Path) -> Result<(), String> {
+/// Encodes a valid 10-size Windows `.ico` using the per-size `01-Apex` badge overlays.
+pub fn build_badged_ico_bytes(source: &RgbaImage) -> Result<Vec<u8>, String> {
     let mut payloads: Vec<(u32, Vec<u8>)> = Vec::with_capacity(BADGE_OVERLAYS.len());
 
     for &(size, badge_png) in &BADGE_OVERLAYS {
@@ -337,7 +365,7 @@ pub fn write_badged_ico(source: &RgbaImage, out_path: &Path) -> Result<(), Strin
         out.extend_from_slice(&data);
     }
 
-    fs::write(out_path, out).map_err(|e| format!("Failed to write composited icon: {e}"))
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -351,12 +379,9 @@ mod tests {
             .join("icon.ico");
         let extracted = extract_source_rgba(&sample).unwrap();
 
-        let out = std::env::temp_dir().join("race_kickstarter_apex_test.ico");
-        write_badged_ico(&extracted, &out).unwrap();
-        let bytes = fs::read(&out).unwrap();
+        let bytes = build_badged_ico_bytes(&extracted).unwrap();
         // ICO header: reserved=0, type=1, count=10
         assert_eq!(&bytes[0..6], &[0, 0, 1, 0, 10, 0]);
-        let _ = fs::remove_file(&out);
     }
 
     #[cfg(windows)]
