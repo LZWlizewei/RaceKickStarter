@@ -86,6 +86,23 @@ async function handleDownload(context, isHead) {
     return Response.redirect(release?.htmlUrl || RELEASES_FALLBACK_URL, 302);
   }
 
+  // Strictly restrict edge proxy streaming to mainland China (CN) visitors;
+  // redirect all other regions directly to GitHub Releases.
+  const rawCountry = request.cf?.country || request.headers.get('cf-ipcountry') || '';
+  const cfCountry =
+    typeof rawCountry === 'string' && /^[A-Za-z]{2}$/.test(rawCountry)
+      ? rawCountry.toUpperCase()
+      : null;
+  if (cfCountry && cfCountry !== 'CN') {
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: target.githubUrl,
+        'Cache-Control': 'no-store, max-age=0',
+      },
+    });
+  }
+
   const safeName = sanitizeFilename(target.name);
   const tagSegment = encodeURIComponent(release.tag || 'latest');
   const assetCacheKey = new Request(

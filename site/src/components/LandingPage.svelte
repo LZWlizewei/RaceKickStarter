@@ -23,10 +23,8 @@
   let githubInstallerUrl = $state('https://github.com/LZWlizewei/RaceKickStarter/releases');
   let githubPortableUrl = $state('https://github.com/LZWlizewei/RaceKickStarter/releases');
 
-  // Use Cloudflare edge download proxy for mainland China visitors when hosted on Cloudflare Pages
-  const useChinaMirror = $derived(
-    hasEdgeProxy && (geoCountry === 'CN' || (geoCountry === null && lang === 'zh'))
-  );
+  // Strictly use Cloudflare edge download proxy ONLY for mainland China (CN) visitors
+  const useChinaMirror = $derived(hasEdgeProxy && geoCountry === 'CN');
   const installerUrl = $derived(
     useChinaMirror ? asset('api/download?type=installer') : githubInstallerUrl
   );
