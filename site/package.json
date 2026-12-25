@@ -1,0 +1,22 @@
+{
+  "name": "race-kickstarter-site",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/svelte": "^7.0.0",
+    "@fontsource-variable/jetbrains-mono": "^5.2.5",
+    "@fontsource-variable/plus-jakarta-sans": "^5.2.5",
+    "@fontsource-variable/space-grotesk": "^5.2.5",
+    "@tailwindcss/vite": "^4.1.0",
+    "astro": "^5.7.0",
+    "motion": "^12.6.0",
+    "svelte": "^5.25.0",
+    "tailwindcss": "^4.1.0"
+  }
+}

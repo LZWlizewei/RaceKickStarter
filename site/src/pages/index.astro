@@ -1,0 +1,10 @@
+---
+import Layout from '../layouts/Layout.astro';
+import LandingPage from '../components/LandingPage.svelte';
+
+const base = import.meta.env.BASE_URL;
+---
+
+<Layout>
+  <LandingPage base={base} client:load />
+</Layout>
