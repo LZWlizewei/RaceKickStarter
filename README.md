@@ -49,6 +49,8 @@ Choose from 11 languages at the bottom of the sidebar. Under **Appearance**, pic
 
 ### 1. Choose your apps
 
+> **Launching LMU, ACC or another game through Steam?** [Create the game's desktop shortcut in Steam first](#add-a-steam-game), then select it when you browse for the game.
+
 RaceKickStarter opens with a sample profile called **iRacing Rig**. Click **Browse…** on each card to replace the example path with the program installed on your PC.
 
 - The second card defaults to SimHub. To match the demo above, click **Browse…** on that card, select Crew Chief and rename the card **Crew Chief**.
@@ -101,11 +103,23 @@ In this example, **LMU Rig** starts MOZA Pit House, waits **1.5 seconds**, opens
 
 ## Add a Steam game
 
-For Le Mans Ultimate, click **Browse & Add App** and select the `Le Mans Ultimate.url` shortcut that Steam created on your desktop.
+These steps work for **Le Mans Ultimate (LMU)**, **Assetto Corsa Competizione (ACC)** and other games you launch through Steam.
 
-![Le Mans Ultimate with the Steam desktop shortcut in the Application / URI field](docs/images/steam-en.png)
+1. In your **Steam Library**, right-click the game and choose **Manage → Add desktop shortcut**. Skip this step if the shortcut is already on your desktop.
+2. In RaceKickStarter, click **Browse & Add App** to add a game or **Browse…** on the iRacing card to replace the sample game.
+3. Select the Steam shortcut on your desktop, for example `Le Mans Ultimate.url`, and click **Open**. Windows may hide the `.url` extension.
+4. Give your profile a distinct name such as **LMU Rig**, then click **Generate Shortcut**. Double-click **LMU Rig** to start the whole sequence.
 
-If you already have a Steam launch link, click **Add Blank Step** and paste it into **Application / URI**. The format is `steam://rungameid/<AppID>`, where `<AppID>` is the game's numeric ID.
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/steam-en.png">
+    <img src="docs/images/steam-setup-en.gif" width="880" alt="Right-clicking Le Mans Ultimate in Steam, finding Add desktop shortcut under Manage and selecting the shortcut in RaceKickStarter.">
+  </picture>
+</p>
+
+**Keep the Steam shortcut in place.** RaceKickStarter saves its path. If you move or rename it, click **Browse…** on the game card to select it again.
+
+To launch without keeping a desktop file, click **Add Blank Step** and enter `steam://rungameid/<AppID>` in **Application / URI**. Replace `<AppID>` with the game's numeric ID.
 
 ## Common questions
 

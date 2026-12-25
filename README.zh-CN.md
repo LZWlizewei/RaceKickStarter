@@ -49,6 +49,8 @@
 
 ### 1. 选好要启动的程序
 
+> **通过 Steam 启动 LMU、ACC 或其他游戏？** 请先[在 Steam 里创建游戏的桌面快捷方式](#添加-steam-游戏)。桌面上已经有的话，直接选用即可。
+
 打开自带的 **iRacing Rig** 方案，点每张卡片上的 **浏览…**，把示例路径换成你电脑上对应的程序路径。
 
 - 默认方案的第二步是 SimHub。想用上面演示的配置，点这张卡片上的 **浏览…**，改选 Crew Chief，再把卡片名称改成 **Crew Chief**。
@@ -101,11 +103,23 @@
 
 ## 添加 Steam 游戏
 
-以 Le Mans Ultimate 为例，点 **浏览并添加软件**，选中 Steam 在桌面上创建的 `Le Mans Ultimate.url` 快捷方式。
+以下步骤适用于 **Le Mans Ultimate（LMU）**、**Assetto Corsa Competizione（ACC）** 和其他通过 Steam 启动的游戏。
 
-![Le Mans Ultimate 启动卡片，程序路径指向 Steam 创建的 .url 文件](docs/images/steam-zh.png)
+1. 打开 **Steam 库**，右键点击游戏，选择 **管理 → 添加桌面快捷方式**。桌面上已有该游戏的快捷方式，就跳过这一步。
+2. 在 RaceKickStarter 里点 **浏览并添加软件**。如果要替换示例方案里的 iRacing，就点那张卡片上的 **浏览…**。
+3. 选中桌面上的 Steam 游戏快捷方式，例如 `Le Mans Ultimate.url`，再点 **打开**。Windows 可能会隐藏 `.url` 后缀。
+4. 给方案取个容易区分的名字，例如 **LMU Rig**，再点 **生成桌面快捷方式**。以后双击 **LMU Rig** 就能按顺序启动整套程序。
 
-已有 Steam 启动链接的话，点 **添加空白步骤**，把 `steam://rungameid/<AppID>` 填到 **程序路径 / URI**，将 `<AppID>` 换成游戏的数字 ID。
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/steam-zh.png">
+    <img src="docs/images/steam-setup-zh.gif" width="880" alt="在 Steam 库里右键点击 Le Mans Ultimate，展开管理菜单找到添加桌面快捷方式，再到 RaceKickStarter 里选中该快捷方式。">
+  </picture>
+</p>
+
+**请保留 Steam 创建的游戏快捷方式。** RaceKickStarter 保存的是它的路径。如果移动或重命名了这个文件，请点游戏卡片上的 **浏览…** 重新选择。
+
+如果不想保留桌面文件，也可以点 **添加空白步骤**，在 **程序路径 / URI** 中填入 `steam://rungameid/<AppID>`，将 `<AppID>` 换成游戏的数字 ID。
 
 ## 常见问题
 
