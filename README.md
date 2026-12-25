@@ -17,7 +17,7 @@ Sim racing setups usually require several utilities alongside the simulator itse
 
 ## Installation
 
-Download the latest release from the [Releases](../../releases) page:
+Download the latest release from the [Releases](https://github.com/LZWlizewei/RaceKickStarter/releases) page:
 
 - **Installer**: `RaceKickStarter_0.1.0_x64-setup.exe` (NSIS per-user installer supporting custom installation directories).
 - **Portable**: Extract `RaceKickStarter-v0.1.0-windows-x64-portable.zip` to a folder of your choice and keep `race-kickstarter.exe` and `race-kickstarter-runner.exe` in the same directory.

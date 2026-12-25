@@ -17,7 +17,7 @@
 
 ## 下载与安装
 
-前往 [Releases](../../releases) 页面获取最新版本：
+前往 [Releases](https://github.com/LZWlizewei/RaceKickStarter/releases) 页面获取最新版本：
 
 - **安装包**：`RaceKickStarter_0.1.0_x64-setup.exe`（NSIS 用户级安装包，支持自定义安装路径）。
 - **便携版**：解压 `RaceKickStarter-v0.1.0-windows-x64-portable.zip` 到任意目录，保持 `race-kickstarter.exe` 与 `race-kickstarter-runner.exe` 位于同一文件夹即可。
