@@ -1,6 +1,8 @@
 /target
 /src-tauri/target
 /src-tauri/gen
+/src-tauri/bin
+/src/RaceKickStarter-Shift
 /node_modules
 /dist
 *.log

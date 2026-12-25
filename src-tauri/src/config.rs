@@ -12,14 +12,8 @@ pub enum ThemeMode {
     Dark,
 }
 
-/// UI display language preference.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Language {
-    #[default]
-    #[serde(rename = "en-GB")]
-    EnGb,
-    #[serde(rename = "zh-CN")]
-    ZhCn,
+fn default_language() -> String {
+    "en-GB".into()
 }
 
 /// Root application configuration persisted in `%LOCALAPPDATA%\RaceKickStarter\config.json`.
@@ -28,8 +22,8 @@ pub enum Language {
 pub struct AppConfig {
     #[serde(default)]
     pub theme: ThemeMode,
-    #[serde(default)]
-    pub language: Language,
+    #[serde(default = "default_language")]
+    pub language: String,
     pub profiles: Vec<LaunchProfile>,
 }
 
@@ -79,7 +73,7 @@ impl Default for AppConfig {
     fn default() -> Self {
         Self {
             theme: ThemeMode::System,
-            language: Language::EnGb,
+            language: default_language(),
             profiles: vec![LaunchProfile {
                 id: "iracing-rig".into(),
                 name: "iRacing Rig".into(),

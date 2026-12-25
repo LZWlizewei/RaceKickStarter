@@ -6,6 +6,20 @@ use std::fs;
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 
+/// Pre-rendered `01-Apex` transparent badge overlays aligned to the top-left of each square frame.
+const BADGE_OVERLAYS: [(u32, &[u8]); 10] = [
+    (16, include_bytes!("../assets/badge/16.png")),
+    (20, include_bytes!("../assets/badge/20.png")),
+    (24, include_bytes!("../assets/badge/24.png")),
+    (32, include_bytes!("../assets/badge/32.png")),
+    (40, include_bytes!("../assets/badge/40.png")),
+    (48, include_bytes!("../assets/badge/48.png")),
+    (64, include_bytes!("../assets/badge/64.png")),
+    (96, include_bytes!("../assets/badge/96.png")),
+    (128, include_bytes!("../assets/badge/128.png")),
+    (256, include_bytes!("../assets/badge/256.png")),
+];
+
 /// Resolves the icon source path for a profile: the primary step's executable takes precedence,
 /// falling back to any manually selected icon file.
 pub fn resolve_icon_source(profile: &LaunchProfile) -> Option<String> {
@@ -24,7 +38,7 @@ pub fn resolve_icon_source(profile: &LaunchProfile) -> Option<String> {
     None
 }
 
-/// Builds a composited `KICKSTARTER`-badged `.ico` file for the profile and returns its path.
+/// Builds a multi-resolution `.ico` composited with the `01-Apex` Kickstarter badge layers.
 pub fn generate_profile_ico(
     profile: &LaunchProfile,
     sanitised_stem: &str,
@@ -38,34 +52,36 @@ pub fn generate_profile_ico(
     }
 
     let extracted = extract_source_rgba(source_path)?;
-    let composited = compose_kickstarter_icon(&extracted);
-
     let dir = generated_icons_dir();
     fs::create_dir_all(&dir).map_err(|e| format!("Failed to create icons directory: {e}"))?;
     let out_path = dir.join(format!("{sanitised_stem}.ico"));
-    write_multi_size_ico(&composited, &out_path)?;
+    write_badged_ico(&extracted, &out_path)?;
     Ok(Some(out_path))
 }
 
-/// Renders a PNG data URI preview of a source application/icon composited with the KICKSTARTER base.
+/// Renders a 128 px PNG data URI preview of a source icon composited with the `01-Apex` badge.
 pub fn preview_badged_data_uri(source_path: &str) -> Result<String, String> {
     let path = Path::new(source_path.trim());
     if !path.exists() {
         return Err("Icon source file does not exist.".into());
     }
     let extracted = extract_source_rgba(path)?;
-    let composited = compose_kickstarter_icon(&extracted);
-    let preview = imageops::resize(&composited, 128, 128, FilterType::Lanczos3);
+    let badge_128 = BADGE_OVERLAYS
+        .iter()
+        .find(|(sz, _)| *sz == 128)
+        .expect("128 px badge asset exists")
+        .1;
+    let composited = compose_frame(&extracted, 128, badge_128)?;
 
     let mut png_bytes = Vec::new();
-    preview
+    composited
         .write_to(&mut Cursor::new(&mut png_bytes), ImageFormat::Png)
         .map_err(|e| format!("Failed to encode icon preview: {e}"))?;
     let b64 = base64::engine::general_purpose::STANDARD.encode(png_bytes);
     Ok(format!("data:image/png;base64,{b64}"))
 }
 
-/// Extracts a clean RGBA icon image from an `.ico`, `.exe`, or `.lnk` file.
+/// Extracts a clean RGBA icon image from an `.ico`, `.png`, `.exe`, or `.lnk` file.
 pub fn extract_source_rgba(path: &Path) -> Result<RgbaImage, String> {
     let ext = path
         .extension()
@@ -236,7 +252,7 @@ fn extract_windows_shell_icon(path: &Path) -> Result<RgbaImage, String> {
     }
 }
 
-/// Crops away empty outer margins (common when Windows places 48px icons inside a 256px SHIL_JUMBO slot).
+/// Crops away empty outer margins (common when Windows places 48 px icons inside a 256 px SHIL_JUMBO slot).
 fn trim_transparent_padding(img: &RgbaImage) -> RgbaImage {
     let (w, h) = img.dimensions();
     let (mut min_x, mut min_y) = (w, h);
@@ -260,204 +276,39 @@ fn trim_transparent_padding(img: &RgbaImage) -> RgbaImage {
     imageops::crop_imm(img, min_x, min_y, crop_w, crop_h).to_image()
 }
 
-/// Composites the extracted primary application icon above a crisp `KICKSTARTER` base layer.
-pub fn compose_kickstarter_icon(source: &RgbaImage) -> RgbaImage {
-    const SIZE: u32 = 256;
-    let mut canvas = RgbaImage::from_pixel(SIZE, SIZE, Rgba([0, 0, 0, 0]));
+/// Scales the game icon into a `size × size` square and alpha-composites the matching `01-Apex`
+/// badge overlay aligned to the top-left origin.
+fn compose_frame(source: &RgbaImage, size: u32, badge_png: &[u8]) -> Result<RgbaImage, String> {
+    let mut canvas = RgbaImage::from_pixel(size, size, Rgba([0, 0, 0, 0]));
 
-    // 1. Draw the bottom KICKSTARTER deck plate (underneath layer).
-    draw_rounded_deck(&mut canvas, 6, 184, 244, 66, 16);
-
-    // 2. Render crisp bold "KICKSTARTER" lettering across the bottom deck.
-    draw_kickstarter_label(&mut canvas, 206);
-
-    // 3. Scale and centre the primary app icon cleanly above the deck, resting softly on top.
-    let max_icon_w = 194.0f32;
-    let max_icon_h = 186.0f32;
     let (sw, sh) = (source.width().max(1) as f32, source.height().max(1) as f32);
-    let scale = (max_icon_w / sw).min(max_icon_h / sh);
+    let scale = (size as f32 / sw).min(size as f32 / sh);
     let target_w = (sw * scale).round().max(1.0) as u32;
     let target_h = (sh * scale).round().max(1.0) as u32;
     let resized = imageops::resize(source, target_w, target_h, FilterType::Lanczos3);
 
-    let offset_x = ((SIZE - target_w) / 2) as i64;
-    let offset_y = (188i64 - target_h as i64).max(4);
-
-    // Subtle soft drop shadow underneath the app icon so the layered depth reads clearly.
-    for (x, y, px) in resized.enumerate_pixels() {
-        if px[3] == 0 {
-            continue;
-        }
-        let sx = offset_x + x as i64;
-        let sy = offset_y + y as i64 + 6;
-        if sx >= 0 && sy >= 0 && sx < SIZE as i64 && sy < SIZE as i64 {
-            let shadow_alpha = ((px[3] as f32) * 0.28) as u8;
-            blend_pixel(&mut canvas, sx as u32, sy as u32, Rgba([0, 0, 0, shadow_alpha]));
-        }
-    }
-
+    let offset_x = ((size - target_w) / 2) as i64;
+    let offset_y = ((size - target_h) / 2) as i64;
     imageops::overlay(&mut canvas, &resized, offset_x, offset_y);
-    canvas
+
+    let badge = image::load_from_memory_with_format(badge_png, ImageFormat::Png)
+        .map_err(|e| format!("Failed to decode {size} px badge overlay: {e}"))?
+        .to_rgba8();
+    imageops::overlay(&mut canvas, &badge, 0, 0);
+
+    Ok(canvas)
 }
 
-fn draw_rounded_deck(img: &mut RgbaImage, left: i32, top: i32, width: i32, height: i32, radius: i32) {
-    let right = left + width;
-    let bottom = top + height;
-    let r = radius as f32;
+/// Writes a valid 10-size Windows `.ico` using the per-size `01-Apex` badge overlays.
+pub fn write_badged_ico(source: &RgbaImage, out_path: &Path) -> Result<(), String> {
+    let mut payloads: Vec<(u32, Vec<u8>)> = Vec::with_capacity(BADGE_OVERLAYS.len());
 
-    for y in top..bottom {
-        for x in left..right {
-            let dist = rounded_rect_sdf(x as f32 + 0.5, y as f32 + 0.5, left as f32, top as f32, right as f32, bottom as f32, r);
-            if dist > 1.0 {
-                continue;
-            }
-            let coverage = (1.0 - dist).clamp(0.0, 1.0);
-            let t = ((y - top) as f32 / height as f32).clamp(0.0, 1.0);
-
-            // Subtle dark slate gradient with an understated warm launch accent strip on the top rim.
-            let mut colour = if y - top < 5 {
-                let x_ratio = ((x - left) as f32 / width as f32).clamp(0.0, 1.0);
-                let red = (255.0 - 10.0 * x_ratio) as u8;
-                let green = (69.0 + 90.0 * x_ratio) as u8;
-                let blue = (58.0 - 48.0 * x_ratio) as u8;
-                [red, green, blue]
-            } else {
-                let shade = (32.0 - 12.0 * t) as u8;
-                [shade, shade + 1, shade + 4]
-            };
-
-            // Crisp hairline border so the badge remains legible on both light and dark wallpapers.
-            if dist > -2.0 {
-                colour = [
-                    colour[0].saturating_add(38),
-                    colour[1].saturating_add(38),
-                    colour[2].saturating_add(44),
-                ];
-            }
-
-            let alpha = (coverage * 248.0) as u8;
-            blend_pixel(img, x as u32, y as u32, Rgba([colour[0], colour[1], colour[2], alpha]));
-        }
-    }
-}
-
-fn rounded_rect_sdf(px: f32, py: f32, left: f32, top: f32, right: f32, bottom: f32, radius: f32) -> f32 {
-    let cx = (left + right) * 0.5;
-    let cy = (top + bottom) * 0.5;
-    let hx = (right - left) * 0.5 - radius;
-    let hy = (bottom - top) * 0.5 - radius;
-    let dx = (px - cx).abs() - hx;
-    let dy = (py - cy).abs() - hy;
-    let outside = (dx.max(0.0).powi(2) + dy.max(0.0).powi(2)).sqrt();
-    let inside = dx.max(dy).min(0.0);
-    outside + inside - radius
-}
-
-fn draw_kickstarter_label(img: &mut RgbaImage, top_y: u32) {
-    const LABEL: &str = "KICKSTARTER";
-    const SCALE_X: u32 = 3;
-    const SCALE_Y: u32 = 4;
-    const GAP: u32 = 4;
-
-    let total_width: u32 = LABEL
-        .chars()
-        .map(|ch| glyph_width(ch) * SCALE_X)
-        .sum::<u32>()
-        + GAP * (LABEL.len() as u32 - 1);
-
-    let mut cursor_x = (img.width() - total_width) / 2;
-
-    for ch in LABEL.chars() {
-        let rows = glyph_bitmap(ch);
-        let cols = glyph_width(ch);
-        for (ry, &bits) in rows.iter().enumerate() {
-            for rx in 0..cols {
-                if (bits >> (cols - 1 - rx)) & 1 == 1 {
-                    let base_x = cursor_x + rx * SCALE_X;
-                    let base_y = top_y + (ry as u32) * SCALE_Y;
-                    for dy in 0..SCALE_Y {
-                        for dx in 0..SCALE_X {
-                            // Subtle 1px dark shadow for legibility
-                            blend_pixel(
-                                img,
-                                base_x + dx,
-                                base_y + dy + 2,
-                                Rgba([0, 0, 0, 120]),
-                            );
-                            blend_pixel(
-                                img,
-                                base_x + dx,
-                                base_y + dy,
-                                Rgba([248, 250, 252, 255]),
-                            );
-                        }
-                    }
-                }
-            }
-        }
-        cursor_x += cols * SCALE_X + GAP;
-    }
-}
-
-fn glyph_width(ch: char) -> u32 {
-    if ch == 'I' { 3 } else { 5 }
-}
-
-fn glyph_bitmap(ch: char) -> [u8; 7] {
-    match ch {
-        'K' => [0b10001, 0b10010, 0b10100, 0b11000, 0b10100, 0b10010, 0b10001],
-        'I' => [0b111, 0b010, 0b010, 0b010, 0b010, 0b010, 0b111],
-        'C' => [0b01110, 0b10001, 0b10000, 0b10000, 0b10000, 0b10001, 0b01110],
-        'S' => [0b01111, 0b10000, 0b10000, 0b01110, 0b00001, 0b00001, 0b11110],
-        'T' => [0b11111, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100],
-        'A' => [0b01110, 0b10001, 0b10001, 0b11111, 0b10001, 0b10001, 0b10001],
-        'R' => [0b11110, 0b10001, 0b10001, 0b11110, 0b10100, 0b10010, 0b10001],
-        'E' => [0b11111, 0b10000, 0b10000, 0b11110, 0b10000, 0b10000, 0b11111],
-        _ => [0; 7],
-    }
-}
-
-fn blend_pixel(img: &mut RgbaImage, x: u32, y: u32, src: Rgba<u8>) {
-    if x >= img.width() || y >= img.height() || src[3] == 0 {
-        return;
-    }
-    let dst = img.get_pixel(x, y);
-    let sa = src[3] as f32 / 255.0;
-    let da = dst[3] as f32 / 255.0;
-    let out_a = sa + da * (1.0 - sa);
-    if out_a <= 0.0 {
-        return;
-    }
-    let blend = |sc: u8, dc: u8| -> u8 {
-        ((sc as f32 * sa + dc as f32 * da * (1.0 - sa)) / out_a).round() as u8
-    };
-    img.put_pixel(
-        x,
-        y,
-        Rgba([
-            blend(src[0], dst[0]),
-            blend(src[1], dst[1]),
-            blend(src[2], dst[2]),
-            (out_a * 255.0).round() as u8,
-        ]),
-    );
-}
-
-/// Writes a valid multi-resolution Windows `.ico` containing PNG frames at standard shell sizes.
-pub fn write_multi_size_ico(img_256: &RgbaImage, out_path: &Path) -> Result<(), String> {
-    const SIZES: [u32; 5] = [16, 32, 48, 64, 256];
-    let mut payloads: Vec<(u32, Vec<u8>)> = Vec::with_capacity(SIZES.len());
-
-    for size in SIZES {
-        let frame = if size == img_256.width() && size == img_256.height() {
-            img_256.clone()
-        } else {
-            imageops::resize(img_256, size, size, FilterType::Lanczos3)
-        };
+    for &(size, badge_png) in &BADGE_OVERLAYS {
+        let frame = compose_frame(source, size, badge_png)?;
         let mut buf = Vec::new();
         frame
             .write_to(&mut Cursor::new(&mut buf), ImageFormat::Png)
-            .map_err(|e| format!("Failed to encode {size}px icon frame: {e}"))?;
+            .map_err(|e| format!("Failed to encode {size} px icon frame: {e}"))?;
         payloads.push((size, buf));
     }
 
@@ -494,21 +345,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn composites_icon_with_kickstarter_deck_and_writes_valid_ico() {
+    fn composites_icon_with_apex_badges_and_writes_valid_ico() {
         let sample = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("icons")
             .join("icon.ico");
         let extracted = extract_source_rgba(&sample).unwrap();
-        let composited = compose_kickstarter_icon(&extracted);
-        assert_eq!(composited.dimensions(), (256, 256));
-        // Confirm the bottom KICKSTARTER deck is opaque.
-        assert!(composited.get_pixel(128, 220)[3] > 200);
 
-        let out = std::env::temp_dir().join("race_kickstarter_composited_test.ico");
-        write_multi_size_ico(&composited, &out).unwrap();
+        let out = std::env::temp_dir().join("race_kickstarter_apex_test.ico");
+        write_badged_ico(&extracted, &out).unwrap();
         let bytes = fs::read(&out).unwrap();
-        // ICO header: reserved=0, type=1, count=5
-        assert_eq!(&bytes[0..6], &[0, 0, 1, 0, 5, 0]);
+        // ICO header: reserved=0, type=1, count=10
+        assert_eq!(&bytes[0..6], &[0, 0, 1, 0, 10, 0]);
         let _ = fs::remove_file(&out);
     }
 
