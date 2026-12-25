@@ -1,36 +1,48 @@
 # RaceKickStarter
 
-A lightweight Windows GUI game launch generator built with **Rust**, **Tauri v2**, and **Svelte 5**.
+**English (UK)** | [简体中文](README.zh-CN.md)
 
-Designed for sim-racing rigs and multi-tool game setups (such as wheelbase drivers, CrewChief, SimHub, overlays, and iRacing UI), RaceKickStarter lets you arrange your launch sequence in a minimalist macOS-inspired interface and choose between two clean launch paths:
+A lightweight Windows launch sequence manager built with Rust, Tauri v2, and Svelte 5.
 
-1. **Zero-overhead Desktop Shortcut (`.lnk` → `race-kickstarter-runner.exe`)**: Creates a Windows `.lnk` shortcut on your Desktop that directly invokes the tiny native `race-kickstarter-runner.exe --profile "<id>"` CLI executable. No PowerShell scripts, no `conhost` hacks, no console flash, and no GUI overhead.
-2. **Direct GUI Launch**: Click **Launch Now** inside the application to start every enabled step in order with live step-by-step progress feedback.
+Sim racing setups usually require several utilities alongside the simulator itself — wheelbase drivers, CrewChief, SimHub, telemetry overlays, and iRacing UI. RaceKickStarter lets you organise those applications into ordered profiles with custom wait delays, launch arguments, and Desktop shortcuts.
 
 ## Features
 
-- **macOS minimalist interface**: Calm, high-clarity layout with **Light**, **Dark**, and **Auto (follow system)** appearance modes synchronised with the native Windows titlebar.
-- **Bilingual UI**: Instant switching between **British English** and **简体中文**.
-- **Primary application icon badging**: Mark any application in the sequence as **Primary Icon** to automatically extract its icon and composite a `KICKSTARTER` base layer underneath into a multi-resolution `.ico` (`16/32/48/64/256 px`).
-- **Smooth pointer-based drag-and-drop**: Reorder applications effortlessly by dragging their grip handles and set exact inter-step wait delays.
-- **Minimal footprint**: Two native Windows binaries — `race-kickstarter.exe` (~6.4 MB GUI configurator) and `race-kickstarter-runner.exe` (~0.3 MB headless runner).
+- **Ordered launch profiles**: Create separate profiles for different titles (iRacing, LMU, ACC, etc.), drag cards by their grip handle to change the order, toggle individual steps on or off, and set inter-step delays in seconds.
+- **Two launch paths**:
+  - **Desktop shortcut (`.lnk`)**: Points directly to the bundled `race-kickstarter-runner.exe --profile "<id>"` (~180 KB native executable). Double-clicking the Desktop icon starts the sequence with no console window and without opening the GUI.
+  - **Direct GUI launch**: Click **Launch Now** inside the window to start every enabled step with live per-step status feedback.
+- **Automatic shortcut icon badging**: Mark any step as the primary application (`.exe`, `.lnk`, `.ico`, or `.png`) to extract its icon and overlay the `01-Apex` Kickstarter badge across all Windows icon sizes (`16`–`256 px`).
+- **Appearance & languages**: Light, Dark, and Auto (follow Windows system theme) modes, plus 11 UI languages matching iRacing's official language list (`en-GB`, `zh-CN`, `zh-TW`, `de-DE`, `fr-FR`, `es-ES`, `it-IT`, `pt-BR`, `nl-NL`, `ja-JP`, `ko-KR`).
 
-## Building and Running
+## Installation
 
-Requires Rust (`stable-x86_64-pc-windows-msvc`), Node.js (for frontend bundling), MSVC Build Tools, and the Windows WebView2 Runtime.
+Download the latest release from the [Releases](../../releases) page:
+
+- **Installer**: `RaceKickStarter_0.1.0_x64-setup.exe` (NSIS) or `RaceKickStarter_0.1.0_x64_en-US.msi` (MSI).
+- **Portable**: Extract `RaceKickStarter-v0.1.0-windows-x64-portable.zip` to a folder of your choice and keep `race-kickstarter.exe` and `race-kickstarter-runner.exe` in the same directory.
+
+## How Configuration Works
+
+Settings and profiles are stored in `%LOCALAPPDATA%\RaceKickStarter\config.json`, and generated shortcut icons are written to `%LOCALAPPDATA%\RaceKickStarter\icons\`. Because Desktop shortcuts pass `--profile "<id>"` to `race-kickstarter-runner.exe`, edits to launch order, arguments, or delays take effect immediately without regenerating the `.lnk` file.
+
+## Building from Source
+
+Requirements: Windows 10/11, Rust (`stable-x86_64-pc-windows-msvc`), MSVC Build Tools, Node.js 20+, and the WebView2 Runtime.
 
 ```powershell
-# Install frontend dev dependencies and bundle UI
-npm install
+# Install frontend dependencies and build static assets
+npm ci
 npm run build
 
-# Build both the GUI and native runner in release mode
+# Build both the GUI and the native runner
 cargo build --workspace --release
 
-# Run all workspace tests
+# Run tests and Clippy
 cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
 ```
 
-Both release binaries are written side-by-side to `target\release\`:
+Output binaries:
 - `target\release\race-kickstarter.exe`
 - `target\release\race-kickstarter-runner.exe`
