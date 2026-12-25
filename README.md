@@ -157,3 +157,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 ```
 
 </details>
+
+## Licence
+
+Released under the [MIT License](LICENSE).

@@ -2,6 +2,7 @@
 name = "race-kickstarter"
 version = "0.1.0"
 description = "Lightweight Windows game launch sequence generator and runner"
+license = "MIT"
 edition = "2021"
 
 [lib]
