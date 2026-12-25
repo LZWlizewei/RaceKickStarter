@@ -1,5 +1,4 @@
 use crate::config::{LaunchProfile, LaunchStep};
-use crate::shortcut::resolve_working_dir;
 use serde::Serialize;
 use std::time::Duration;
 use tauri::{AppHandle, Emitter};
@@ -97,7 +96,7 @@ fn spawn_step(step: &LaunchStep) -> Result<(), String> {
 
     let file = HSTRING::from(step.executable.trim());
     let params = (!step.arguments.trim().is_empty()).then(|| HSTRING::from(step.arguments.trim()));
-    let dir = resolve_working_dir(step).map(HSTRING::from);
+    let dir = (!step.working_dir.trim().is_empty()).then(|| HSTRING::from(step.working_dir.trim()));
 
     let params_ptr = params.as_ref().map_or(PCWSTR::null(), |s| PCWSTR(s.as_ptr()));
     let dir_ptr = dir.as_ref().map_or(PCWSTR::null(), |s| PCWSTR(s.as_ptr()));

@@ -1,4 +1,4 @@
-use crate::config::{LaunchProfile, LaunchStep};
+use crate::config::LaunchProfile;
 use crate::icon;
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -30,23 +30,6 @@ pub fn sanitise_filename(name: &str) -> String {
     } else {
         trimmed.into()
     }
-}
-
-/// Resolves the effective working directory for a launch step.
-pub fn resolve_working_dir(step: &LaunchStep) -> Option<String> {
-    let explicit = step.working_dir.trim();
-    if !explicit.is_empty() {
-        return Some(explicit.to_owned());
-    }
-    let exe = step.executable.trim();
-    // Leave URI schemes (such as steam://rungameid/...) without a working directory.
-    if exe.contains("://") {
-        return None;
-    }
-    Path::new(exe)
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .map(|p| p.to_string_lossy().into_owned())
 }
 
 /// Locates the sibling `race-kickstarter-runner.exe` binary next to the GUI executable.

@@ -46,21 +46,6 @@ fn default_config_path() -> PathBuf {
         .join("config.json")
 }
 
-fn resolve_working_dir(step: &LaunchStep) -> Option<String> {
-    let explicit = step.working_dir.trim();
-    if !explicit.is_empty() {
-        return Some(explicit.to_owned());
-    }
-    let exe = step.executable.trim();
-    if exe.contains("://") {
-        return None;
-    }
-    Path::new(exe)
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .map(|p| p.to_string_lossy().into_owned())
-}
-
 #[cfg(windows)]
 fn spawn_step(step: &LaunchStep) {
     use windows::core::{HSTRING, PCWSTR};
@@ -69,7 +54,7 @@ fn spawn_step(step: &LaunchStep) {
 
     let file = HSTRING::from(step.executable.trim());
     let params = (!step.arguments.trim().is_empty()).then(|| HSTRING::from(step.arguments.trim()));
-    let dir = resolve_working_dir(step).map(HSTRING::from);
+    let dir = (!step.working_dir.trim().is_empty()).then(|| HSTRING::from(step.working_dir.trim()));
 
     let params_ptr = params.as_ref().map_or(PCWSTR::null(), |s| PCWSTR(s.as_ptr()));
     let dir_ptr = dir.as_ref().map_or(PCWSTR::null(), |s| PCWSTR(s.as_ptr()));
