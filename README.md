@@ -22,6 +22,8 @@ Download the latest release from the [Releases](https://github.com/LZWlizewei/Ra
 - **Installer**: `RaceKickStarter_0.1.0_x64-setup.exe` (NSIS per-user installer supporting custom installation directories).
 - **Portable**: Extract `RaceKickStarter-v0.1.0-windows-x64-portable.zip` to a folder of your choice and keep `race-kickstarter.exe` and `race-kickstarter-runner.exe` in the same directory.
 
+> **Note on Windows SmartScreen**: Release binaries are not code-signed yet, so Windows may show a "Windows protected your PC" prompt on first launch. Click **More info** -> **Run anyway** to proceed.
+
 ## How Configuration Works
 
 All runtime files live inside `<install_dir>\data\` alongside the executable — nothing is written to Windows `%APPDATA%` or `%LOCALAPPDATA%`:

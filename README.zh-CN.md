@@ -22,6 +22,8 @@
 - **安装包**：`RaceKickStarter_0.1.0_x64-setup.exe`（NSIS 用户级安装包，支持自定义安装路径）。
 - **便携版**：解压 `RaceKickStarter-v0.1.0-windows-x64-portable.zip` 到任意目录，保持 `race-kickstarter.exe` 与 `race-kickstarter-runner.exe` 位于同一文件夹即可。
 
+> **关于 Windows SmartScreen 提示**：当前发布版本尚未进行代码签名，首次运行时 Windows 可能会弹出「Windows 已保护你的电脑」提示，点击 **更多信息** -> **仍要运行** 即可正常安装或启动。
+
 ## 配置存储说明
 
 所有运行时文件均存放在程序安装目录下的 `data\` 子目录中，不依赖 `%APPDATA%` 或 `%LOCALAPPDATA%` 系统路径：
