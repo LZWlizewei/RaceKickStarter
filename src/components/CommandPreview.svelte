@@ -16,7 +16,6 @@
       </svg>
       <span>{t.commandPreviewTitle}</span>
     </span>
-    <span class="note">{t.commandPreviewNote}</span>
   </button>
 
   {#if expanded}
@@ -64,11 +63,6 @@
 
   .chevron.open {
     transform: rotate(90deg);
-  }
-
-  .note {
-    font-size: 11px;
-    color: var(--text-muted);
   }
 
   .code {
