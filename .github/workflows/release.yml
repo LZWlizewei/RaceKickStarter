@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -65,12 +67,33 @@ jobs:
           Copy-Item README.zh-CN.md $stage/
           Compress-Archive -Path "$stage/*" -DestinationPath "RaceKickStarter-$tag-windows-x64-portable.zip" -Force
 
+      - name: Generate changelog from git history
+        shell: pwsh
+        run: |
+          $tag = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.tag }}" } else { "${{ github.ref_name }}" }
+          $prevTag = (git tag --sort=-v:refname | Where-Object { $_ -ne $tag } | Select-Object -First 1)
+          $range = if ($prevTag) { "$prevTag..HEAD" } else { "HEAD" }
+          $commits = git log $range '--pretty=format:- %s (`%h`)' --no-merges
+
+          $body = @(
+            '## Downloads'
+            ''
+            '- **Installer**: `RaceKickStarter_*_x64-setup.exe` (NSIS per-user installer with custom install directory)'
+            "- **Portable**: ``RaceKickStarter-$tag-windows-x64-portable.zip`` (extract and run; all config and icon data stays inside ``data\``)"
+            ''
+            '## Changelog'
+            ''
+            $commits
+          ) -join "`n"
+
+          Set-Content -Path release-notes.md -Value $body -Encoding utf8
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
           name: RaceKickStarter ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
-          generate_release_notes: true
+          body_path: release-notes.md
           fail_on_unmatched_files: true
           files: |
             target/release/bundle/nsis/*.exe
