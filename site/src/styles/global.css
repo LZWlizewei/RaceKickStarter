@@ -2,6 +2,7 @@
 @import "@fontsource-variable/space-grotesk";
 @import "@fontsource-variable/plus-jakarta-sans";
 @import "@fontsource-variable/jetbrains-mono";
+@import "misans/lib/Normal/MiSansVF.min.css";
 
 :root,
 :root[data-theme="light"] {
@@ -47,7 +48,7 @@
     scroll-behavior: smooth;
     background: var(--bg);
     color: var(--text);
-    font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "Noto Sans SC", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif;
+    font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "MiSans VF", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
@@ -60,7 +61,7 @@
   }
 
   h1, h2, h3, .font-display {
-    font-family: "Space Grotesk Variable", "Space Grotesk", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-family: "Space Grotesk Variable", "Space Grotesk", "MiSans VF", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif;
   }
 
   code, .font-mono {

@@ -71,22 +71,28 @@ async function fetchJsonWithTimeout(url: string, timeoutMs = 2400): Promise<Reco
 }
 
 /**
- * Resolves visitor country from IP using lightweight public HTTPS endpoints
- * with sequential fallback. Maps CN/HK/MO/TW -> 'zh', all others -> 'en'.
+ * Resolves visitor country from IP:
+ * 1. First queries same-origin Cloudflare Pages Edge Function (/api/geo -> CF-IPCountry),
+ *    which has zero third-party latency and is never blocked in mainland China.
+ * 2. Falls back to public HTTPS IP geolocation providers when hosted on GitHub Pages.
+ * Maps CN/HK/MO/TW -> 'zh', all others -> 'en'.
  */
-export async function detectLocaleByIp(): Promise<GeoDetectionResult | null> {
-  const providers: Array<{ url: string; pick: (d: Record<string, unknown>) => unknown }> = [
-    { url: 'https://api.country.is/', pick: (d) => d.country },
-    { url: 'https://get.geojs.io/v1/ip/country.json', pick: (d) => d.country },
-    { url: 'https://ipwho.is/?fields=country_code', pick: (d) => d.country_code },
+export async function detectLocaleByIp(base = '/'): Promise<GeoDetectionResult | null> {
+  const normalizedBase = base.endsWith('/') ? base : `${base}/`;
+  const providers: Array<{ url: string; timeoutMs: number; pick: (d: Record<string, unknown>) => unknown }> = [
+    { url: `${normalizedBase}api/geo`, timeoutMs: 1500, pick: (d) => d.country },
+    { url: 'https://api.country.is/', timeoutMs: 2400, pick: (d) => d.country },
+    { url: 'https://get.geojs.io/v1/ip/country.json', timeoutMs: 2400, pick: (d) => d.country },
+    { url: 'https://ipwho.is/?fields=country_code', timeoutMs: 2400, pick: (d) => d.country_code },
   ];
 
   for (const provider of providers) {
-    const data = await fetchJsonWithTimeout(provider.url);
+    const data = await fetchJsonWithTimeout(provider.url, provider.timeoutMs);
     if (!data) continue;
     const raw = provider.pick(data);
-    if (typeof raw === 'string' && raw.length === 2) {
+    if (typeof raw === 'string' && /^[A-Za-z]{2}$/.test(raw)) {
       const country = raw.toUpperCase();
+      if (country === 'XX' || country === 'T1') continue;
       const lang: Lang = ZH_COUNTRIES.has(country) ? 'zh' : 'en';
       try {
         sessionStorage.setItem(GEO_CACHE_KEY, JSON.stringify({ country, lang }));

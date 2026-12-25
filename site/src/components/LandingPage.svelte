@@ -101,7 +101,7 @@
     document.title = COPY[lang].title;
 
     if (initial.source === 'browser') {
-      detectLocaleByIp().then((detected) => {
+      detectLocaleByIp(normalizedBase).then((detected) => {
         if (!detected || geoSource === 'manual' || geoSource === 'url') return;
         lang = detected.lang;
         geoCountry = detected.country;
