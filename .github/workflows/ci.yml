@@ -1,13 +1,15 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  check-and-build:
+  check-and-test:
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -37,6 +39,3 @@ jobs:
 
       - name: Run tests
         run: cargo test --workspace
-
-      - name: Build release binaries
-        run: cargo build --workspace --release
