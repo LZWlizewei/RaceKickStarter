@@ -1,5 +1,6 @@
 <script>
   import { monogram, profileStats, resolveIconSource } from "../lib/helpers.js";
+  import { LANGUAGE_OPTIONS } from "../lib/i18n.js";
 
   let {
     t,
@@ -20,11 +21,6 @@
     { id: "dark", label: t.themeDark },
   ]);
 
-  const languageOptions = [
-    { id: "en-GB", label: "English" },
-    { id: "zh-CN", label: "简体中文" },
-  ];
-
   function previewFor(profile) {
     const src = resolveIconSource(profile, t);
     return src.path ? iconPreviews[src.path] : null;
@@ -32,18 +28,6 @@
 </script>
 
 <aside class="sidebar">
-  <div class="brand">
-    <div class="brand-mark" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none">
-        <path d="M7.5 5L19 12L7.5 19L10.4 12L7.5 5Z" fill="currentColor" />
-      </svg>
-    </div>
-    <div class="brand-text">
-      <h1>RaceKickStarter</h1>
-      <span>{t.appSubtitle}</span>
-    </div>
-  </div>
-
   <div class="section-header">
     <span>{t.profiles}</span>
     <button class="add-pill" type="button" onclick={onCreateProfile} title={t.newProfileTitle}>
@@ -95,19 +79,27 @@
     </div>
 
     <div class="footer-block">
-      <span class="caption">{t.language}</span>
-      <div class="segmented seg-2" role="radiogroup" aria-label={t.language}>
-        {#each languageOptions as opt (opt.id)}
-          <button
-            type="button"
-            class={["seg-btn", language === opt.id && "active"]}
-            aria-checked={language === opt.id}
-            role="radio"
-            onclick={() => onChangeLanguage(opt.id)}
-          >
-            {opt.label}
-          </button>
-        {/each}
+      <label class="caption" for="select-language">{t.language}</label>
+      <div class="select-wrap">
+        <select
+          id="select-language"
+          class="lang-select"
+          value={language}
+          onchange={(e) => onChangeLanguage(e.currentTarget.value)}
+        >
+          {#each LANGUAGE_OPTIONS as opt (opt.id)}
+            <option value={opt.id}>{opt.label}</option>
+          {/each}
+        </select>
+        <svg class="select-chevron" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path
+            d="M4.5 6.25L8 9.75L11.5 6.25"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
       </div>
     </div>
   </div>
@@ -122,47 +114,11 @@
     min-height: 0;
   }
 
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 16px 16px 14px;
-    border-bottom: 1px solid var(--border-hairline);
-  }
-
-  .brand-mark {
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
-    background: var(--accent);
-    color: #ffffff;
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-  }
-
-  .brand-mark svg {
-    width: 17px;
-    height: 17px;
-  }
-
-  .brand-text h1 {
-    font-size: 13.5px;
-    font-weight: 600;
-    letter-spacing: -0.015em;
-  }
-
-  .brand-text span {
-    display: block;
-    font-size: 11px;
-    color: var(--text-muted);
-  }
-
   .section-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 14px 16px 7px;
+    padding: 16px 16px 8px;
     font-size: 11px;
     font-weight: 600;
     color: var(--text-muted);
@@ -304,10 +260,6 @@
     grid-template-columns: repeat(3, 1fr);
   }
 
-  .seg-2 {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
   .seg-btn {
     border: none;
     background: transparent;
@@ -329,5 +281,50 @@
     background: var(--bg-segmented-active);
     color: var(--text-primary);
     box-shadow: var(--shadow-segmented);
+  }
+
+  .select-wrap {
+    position: relative;
+  }
+
+  .lang-select {
+    width: 100%;
+    appearance: none;
+    background: var(--bg-card);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 28px 6px 9px;
+    cursor: pointer;
+    transition: border-color 0.14s, box-shadow 0.14s;
+  }
+
+  .lang-select:hover {
+    border-color: var(--border-strong);
+  }
+
+  .lang-select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
+
+  .lang-select option {
+    background: var(--bg-card);
+    color: var(--text-primary);
+  }
+
+  .select-chevron {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 14px;
+    height: 14px;
+    color: var(--text-muted);
+    pointer-events: none;
   }
 </style>

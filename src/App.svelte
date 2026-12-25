@@ -160,7 +160,7 @@
     const step = activeProfile.steps.find((s) => s.id === stepId);
     if (!step) return;
     const patch = { executable: picked };
-    if (!step.name.trim() || step.name === "New Application" || step.name === "新建软件") {
+    if (!step.name.trim() || step.name === t.defaultNewStep) {
       patch.name = stemName(picked);
     }
     updateStep(stepId, patch);
