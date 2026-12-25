@@ -11,7 +11,8 @@ pub struct LaunchProgressEvent {
     pub step_id: Option<String>,
     /// One of: "launching", "waiting", "launched", "failed", "finished".
     pub status: String,
-    pub detail: String,
+    pub delay_ms: Option<u32>,
+    pub error: Option<String>,
 }
 
 fn emit_progress(
@@ -19,7 +20,8 @@ fn emit_progress(
     profile_id: &str,
     step_id: Option<&str>,
     status: &str,
-    detail: impl Into<String>,
+    delay_ms: Option<u32>,
+    error: Option<String>,
 ) {
     let _ = app.emit(
         "launch-progress",
@@ -27,12 +29,13 @@ fn emit_progress(
             profile_id: profile_id.to_owned(),
             step_id: step_id.map(str::to_owned),
             status: status.to_owned(),
-            detail: detail.into(),
+            delay_ms,
+            error,
         },
     );
 }
 
-/// Launches every enabled step in sequence directly from the GUI, emitting live progress events.
+/// Launches every enabled step in sequence directly from the GUI, emitting structured progress events.
 pub fn launch_in_background(app: AppHandle, profile: LaunchProfile) -> Result<(), String> {
     let active_steps: Vec<LaunchStep> = profile
         .steps
@@ -48,50 +51,39 @@ pub fn launch_in_background(app: AppHandle, profile: LaunchProfile) -> Result<()
     tauri::async_runtime::spawn(async move {
         let total = active_steps.len();
         for (idx, step) in active_steps.into_iter().enumerate() {
-            let label = if step.name.trim().is_empty() {
-                step.executable.trim().to_owned()
-            } else {
-                step.name.trim().to_owned()
-            };
-
-            emit_progress(
-                &app,
-                &profile_id,
-                Some(&step.id),
-                "launching",
-                format!("Starting {label}..."),
-            );
+            emit_progress(&app, &profile_id, Some(&step.id), "launching", None, None);
 
             match spawn_step(&step) {
                 Ok(()) => {
+                    emit_progress(&app, &profile_id, Some(&step.id), "launched", None, None);
+                }
+                Err(err) => {
                     emit_progress(
                         &app,
                         &profile_id,
                         Some(&step.id),
-                        "launched",
-                        format!("Started {label}"),
+                        "failed",
+                        None,
+                        Some(err),
                     );
-                }
-                Err(err) => {
-                    emit_progress(&app, &profile_id, Some(&step.id), "failed", err);
                 }
             }
 
             let is_last = idx + 1 == total;
             if !is_last && step.delay_after_ms > 0 {
-                let secs = step.delay_after_ms as f64 / 1000.0;
                 emit_progress(
                     &app,
                     &profile_id,
                     Some(&step.id),
                     "waiting",
-                    format!("Waiting {secs:.1} s..."),
+                    Some(step.delay_after_ms),
+                    None,
                 );
                 tokio::time::sleep(Duration::from_millis(u64::from(step.delay_after_ms))).await;
             }
         }
 
-        emit_progress(&app, &profile_id, None, "finished", "Launch sequence complete");
+        emit_progress(&app, &profile_id, None, "finished", None, None);
     });
 
     Ok(())

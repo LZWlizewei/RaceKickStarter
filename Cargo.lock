@@ -2555,6 +2555,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "race-kickstarter-runner"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "windows",
+]
+
+[[package]]
 name = "rand"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"

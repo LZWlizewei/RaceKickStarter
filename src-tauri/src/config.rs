@@ -12,13 +12,24 @@ pub enum ThemeMode {
     Dark,
 }
 
+/// UI display language preference.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Language {
+    #[default]
+    #[serde(rename = "en-GB")]
+    EnGb,
+    #[serde(rename = "zh-CN")]
+    ZhCn,
+}
+
 /// Root application configuration persisted in `%LOCALAPPDATA%\RaceKickStarter\config.json`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppConfig {
-    pub scripts_dir: String,
     #[serde(default)]
     pub theme: ThemeMode,
+    #[serde(default)]
+    pub language: Language,
     pub profiles: Vec<LaunchProfile>,
 }
 
@@ -60,13 +71,6 @@ pub fn config_file_path() -> PathBuf {
     app_data_dir().join("config.json")
 }
 
-pub fn default_scripts_dir() -> String {
-    app_data_dir()
-        .join("scripts")
-        .to_string_lossy()
-        .into_owned()
-}
-
 pub fn generated_icons_dir() -> PathBuf {
     app_data_dir().join("icons")
 }
@@ -74,8 +78,8 @@ pub fn generated_icons_dir() -> PathBuf {
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
-            scripts_dir: default_scripts_dir(),
             theme: ThemeMode::System,
+            language: Language::EnGb,
             profiles: vec![LaunchProfile {
                 id: "iracing-rig".into(),
                 name: "iRacing Rig".into(),
@@ -121,12 +125,7 @@ pub fn load() -> Result<AppConfig, String> {
         return Ok(AppConfig::default());
     }
     let raw = fs::read_to_string(&path).map_err(|e| format!("Failed to read config: {e}"))?;
-    let mut cfg: AppConfig =
-        serde_json::from_str(&raw).map_err(|e| format!("Failed to parse config: {e}"))?;
-    if cfg.scripts_dir.trim().is_empty() {
-        cfg.scripts_dir = default_scripts_dir();
-    }
-    Ok(cfg)
+    serde_json::from_str(&raw).map_err(|e| format!("Failed to parse config: {e}"))
 }
 
 pub fn save(config: &AppConfig) -> Result<(), String> {

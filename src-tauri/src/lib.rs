@@ -19,16 +19,13 @@ fn save_config(config: AppConfig) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn preview_script(profile: LaunchProfile) -> String {
-    shortcut::render_launch_script(&profile)
+fn preview_runner_command(profile: LaunchProfile) -> String {
+    shortcut::preview_runner_command(&profile)
 }
 
 #[tauri::command]
-fn generate_shortcut(
-    profile: LaunchProfile,
-    scripts_dir: String,
-) -> Result<GeneratedShortcut, String> {
-    shortcut::generate(&profile, &scripts_dir)
+fn generate_shortcut(profile: LaunchProfile) -> Result<GeneratedShortcut, String> {
+    shortcut::generate(&profile)
 }
 
 #[tauri::command]
@@ -92,24 +89,13 @@ fn preview_badged_icon(path: String) -> Option<String> {
     icon::preview_badged_data_uri(&path).ok()
 }
 
-#[tauri::command]
-fn open_folder(path: String) -> Result<(), String> {
-    let dir = Path::new(path.trim());
-    std::fs::create_dir_all(dir).map_err(|e| format!("Failed to create directory: {e}"))?;
-    std::process::Command::new("explorer.exe")
-        .arg(dir)
-        .spawn()
-        .map_err(|e| format!("Failed to open Explorer: {e}"))?;
-    Ok(())
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             load_config,
             save_config,
-            preview_script,
+            preview_runner_command,
             generate_shortcut,
             launch_profile,
             set_window_theme,
@@ -117,7 +103,6 @@ pub fn run() {
             pick_icon,
             pick_folder,
             preview_badged_icon,
-            open_folder,
         ])
         .run(tauri::generate_context!())
         .expect("Failed to run RaceKickStarter");
