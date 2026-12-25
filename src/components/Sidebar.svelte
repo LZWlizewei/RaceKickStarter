@@ -2,26 +2,31 @@
   import { monogram, profileStats, resolveIconSource } from "../lib/helpers.js";
 
   let {
+    t,
     profiles = [],
     activeProfileId = null,
-    scriptsDir = "",
     theme = "system",
+    language = "en-GB",
     iconPreviews = {},
     onSelectProfile,
     onCreateProfile,
     onChangeTheme,
-    onPickScriptsDir,
-    onOpenScriptsDir,
+    onChangeLanguage,
   } = $props();
 
-  const themeOptions = [
-    { id: "system", label: "Auto" },
-    { id: "light", label: "Light" },
-    { id: "dark", label: "Dark" },
+  let themeOptions = $derived([
+    { id: "system", label: t.themeAuto },
+    { id: "light", label: t.themeLight },
+    { id: "dark", label: t.themeDark },
+  ]);
+
+  const languageOptions = [
+    { id: "en-GB", label: "English" },
+    { id: "zh-CN", label: "简体中文" },
   ];
 
   function previewFor(profile) {
-    const src = resolveIconSource(profile);
+    const src = resolveIconSource(profile, t);
     return src.path ? iconPreviews[src.path] : null;
   }
 </script>
@@ -35,17 +40,17 @@
     </div>
     <div class="brand-text">
       <h1>RaceKickStarter</h1>
-      <span>Launch Suite Generator</span>
+      <span>{t.appSubtitle}</span>
     </div>
   </div>
 
   <div class="section-header">
-    <span>Profiles</span>
-    <button class="add-pill" type="button" onclick={onCreateProfile} title="Create a new profile">
+    <span>{t.profiles}</span>
+    <button class="add-pill" type="button" onclick={onCreateProfile} title={t.newProfileTitle}>
       <svg viewBox="0 0 16 16" fill="none">
         <path d="M8 3.2v9.6M3.2 8h9.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
       </svg>
-      New
+      {t.newProfile}
     </button>
   </div>
 
@@ -64,8 +69,8 @@
           {/if}
         </div>
         <div class="item-meta">
-          <div class="item-name">{profile.name.trim() || "Untitled Profile"}</div>
-          <div class="item-sub">{profileStats(profile)}</div>
+          <div class="item-name">{profile.name.trim() || t.untitledProfile}</div>
+          <div class="item-sub">{profileStats(profile, t)}</div>
         </div>
       </button>
     {/each}
@@ -73,10 +78,8 @@
 
   <div class="sidebar-footer">
     <div class="footer-block">
-      <div class="footer-row">
-        <span class="caption">Appearance</span>
-      </div>
-      <div class="segmented" role="radiogroup" aria-label="Colour theme">
+      <span class="caption">{t.appearance}</span>
+      <div class="segmented seg-3" role="radiogroup" aria-label={t.appearance}>
         {#each themeOptions as opt (opt.id)}
           <button
             type="button"
@@ -92,14 +95,20 @@
     </div>
 
     <div class="footer-block">
-      <div class="footer-row">
-        <span class="caption">Scripts Folder</span>
-        <div class="footer-links">
-          <button type="button" class="text-link" onclick={onOpenScriptsDir}>Open</button>
-          <button type="button" class="text-link" onclick={onPickScriptsDir}>Change</button>
-        </div>
+      <span class="caption">{t.language}</span>
+      <div class="segmented seg-2" role="radiogroup" aria-label={t.language}>
+        {#each languageOptions as opt (opt.id)}
+          <button
+            type="button"
+            class={["seg-btn", language === opt.id && "active"]}
+            aria-checked={language === opt.id}
+            role="radio"
+            onclick={() => onChangeLanguage(opt.id)}
+          >
+            {opt.label}
+          </button>
+        {/each}
       </div>
-      <div class="dir-box" title={scriptsDir}>{scriptsDir}</div>
     </div>
   </div>
 </aside>
@@ -268,19 +277,13 @@
     border-top: 1px solid var(--border-hairline);
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 11px;
   }
 
   .footer-block {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-  }
-
-  .footer-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+    gap: 5px;
   }
 
   .caption {
@@ -291,11 +294,18 @@
 
   .segmented {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
     background: var(--bg-segmented);
     border-radius: 8px;
     padding: 2px;
     gap: 2px;
+  }
+
+  .seg-3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .seg-2 {
+    grid-template-columns: repeat(2, 1fr);
   }
 
   .seg-btn {
@@ -305,7 +315,7 @@
     font-family: var(--font-ui);
     font-size: 11.5px;
     font-weight: 500;
-    padding: 4px 0;
+    padding: 4px 2px;
     border-radius: 6px;
     cursor: pointer;
     transition: background 0.14s, color 0.14s, box-shadow 0.14s;
@@ -319,37 +329,5 @@
     background: var(--bg-segmented-active);
     color: var(--text-primary);
     box-shadow: var(--shadow-segmented);
-  }
-
-  .footer-links {
-    display: flex;
-    gap: 10px;
-  }
-
-  .text-link {
-    background: none;
-    border: none;
-    color: var(--accent);
-    font-family: var(--font-ui);
-    font-size: 11.5px;
-    font-weight: 500;
-    cursor: pointer;
-  }
-
-  .text-link:hover {
-    text-decoration: underline;
-  }
-
-  .dir-box {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--text-secondary);
-    background: var(--bg-input);
-    border: 1px solid var(--border-hairline);
-    border-radius: var(--radius-sm);
-    padding: 5px 8px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 </style>

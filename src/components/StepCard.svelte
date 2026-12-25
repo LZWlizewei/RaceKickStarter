@@ -1,5 +1,6 @@
 <script>
   let {
+    t,
     step,
     index,
     isPrimary = false,
@@ -11,14 +12,20 @@
     onRemove,
     onBrowseExe,
     onBrowseDir,
-    onDragStart,
-    onDragOver,
-    onDragLeave,
-    onDrop,
-    onDragEnd,
+    onStartPointerDrag,
   } = $props();
 
-  let draggable = $state(false);
+  let statusText = $derived.by(() => {
+    if (!statusInfo) return "";
+    if (statusInfo.status === "launching") return t.statusStarting;
+    if (statusInfo.status === "launched") return t.statusLaunched;
+    if (statusInfo.status === "failed") return t.statusFailed;
+    if (statusInfo.status === "waiting") {
+      const secs = ((statusInfo.delayMs || 0) / 1000).toFixed(1).replace(/\.0$/, "");
+      return t.statusWaiting(secs);
+    }
+    return "";
+  });
 </script>
 
 <div
@@ -33,33 +40,24 @@
     statusInfo?.status === "launched" && "status-launched",
     statusInfo?.status === "failed" && "status-failed",
   ]}
-  {draggable}
-  ondragstart={(e) => onDragStart(e, step.id)}
-  ondragover={(e) => onDragOver(e, step.id)}
-  ondragleave={onDragLeave}
-  ondrop={(e) => onDrop(e, step.id)}
-  ondragend={() => {
-    draggable = false;
-    onDragEnd();
-  }}
+  data-step-id={step.id}
   role="listitem"
 >
   <div class="rail">
     <button
       type="button"
       class="drag-handle"
-      title="Drag to reorder"
-      aria-label="Drag to reorder"
-      onpointerdown={() => (draggable = true)}
-      onpointerup={() => (draggable = false)}
+      title={t.dragToReorder}
+      aria-label={t.dragToReorder}
+      onpointerdown={(e) => onStartPointerDrag(e, step.id)}
     >
       <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
-        <circle cx="5.5" cy="4" r="1.2" />
-        <circle cx="10.5" cy="4" r="1.2" />
-        <circle cx="5.5" cy="8" r="1.2" />
-        <circle cx="10.5" cy="8" r="1.2" />
-        <circle cx="5.5" cy="12" r="1.2" />
-        <circle cx="10.5" cy="12" r="1.2" />
+        <circle cx="5.5" cy="4" r="1.25" />
+        <circle cx="10.5" cy="4" r="1.25" />
+        <circle cx="5.5" cy="8" r="1.25" />
+        <circle cx="10.5" cy="8" r="1.25" />
+        <circle cx="5.5" cy="12" r="1.25" />
+        <circle cx="10.5" cy="12" r="1.25" />
       </svg>
     </button>
     <span class="index-badge">{index + 1}</span>
@@ -72,21 +70,21 @@
         type="text"
         value={step.name}
         oninput={(e) => onUpdate({ name: e.currentTarget.value })}
-        placeholder="Application name (e.g. iRacing UI)"
+        placeholder={t.stepNamePlaceholder}
         spellcheck="false"
       />
 
-      {#if statusInfo}
-        <span class="status-pill {statusInfo.status}">{statusInfo.detail}</span>
+      {#if statusInfo && statusText}
+        <span class="status-pill {statusInfo.status}" title={statusInfo.error || ""}>
+          {statusText}
+        </span>
       {/if}
 
       <button
         type="button"
         class={["primary-pill", isPrimary && "active"]}
         onclick={onTogglePrimary}
-        title={isPrimary
-          ? "Primary app — desktop shortcut uses this app's icon with Kickstarter badge"
-          : "Set as primary app to use its icon for the desktop shortcut"}
+        title={isPrimary ? t.primaryTooltipActive : t.primaryTooltipInactive}
       >
         <svg viewBox="0 0 16 16" fill={isPrimary ? "currentColor" : "none"}>
           <path
@@ -96,10 +94,10 @@
             stroke-linejoin="round"
           />
         </svg>
-        {isPrimary ? "Primary Icon" : "Set Primary"}
+        {isPrimary ? t.primaryIcon : t.setPrimary}
       </button>
 
-      <label class="toggle" title={step.enabled ? "Enabled in launch sequence" : "Skipped during launch"}>
+      <label class="toggle" title={step.enabled ? t.stepEnabledTooltip : t.stepDisabledTooltip}>
         <input
           type="checkbox"
           checked={step.enabled}
@@ -108,13 +106,13 @@
         <span class="slider"></span>
       </label>
 
-      <button type="button" class="remove-btn" onclick={onRemove} title="Remove step">
+      <button type="button" class="remove-btn" onclick={onRemove} title={t.removeStep}>
         &times;
       </button>
     </div>
 
     <div class="field-group">
-      <label for={`exe-${step.id}`}>Application / URI</label>
+      <label for={`exe-${step.id}`}>{t.appUriLabel}</label>
       <div class="input-row">
         <input
           id={`exe-${step.id}`}
@@ -122,29 +120,29 @@
           type="text"
           value={step.executable}
           oninput={(e) => onUpdate({ executable: e.currentTarget.value })}
-          placeholder="C:\Path\To\App.exe or steam://rungameid/..."
+          placeholder={t.appUriPlaceholder}
           spellcheck="false"
         />
-        <button type="button" class="mini-btn" onclick={onBrowseExe}>Browse…</button>
+        <button type="button" class="mini-btn" onclick={onBrowseExe}>{t.browse}</button>
       </div>
     </div>
 
     <div class="detail-grid">
       <div class="field-group">
-        <label for={`args-${step.id}`}>Launch Arguments</label>
+        <label for={`args-${step.id}`}>{t.argumentsLabel}</label>
         <input
           id={`args-${step.id}`}
           class="text-input"
           type="text"
           value={step.arguments}
           oninput={(e) => onUpdate({ arguments: e.currentTarget.value })}
-          placeholder="Optional (e.g. --minimised)"
+          placeholder={t.argumentsPlaceholder}
           spellcheck="false"
         />
       </div>
 
       <div class="field-group">
-        <label for={`dir-${step.id}`}>Working Directory</label>
+        <label for={`dir-${step.id}`}>{t.workingDirLabel}</label>
         <div class="input-row">
           <input
             id={`dir-${step.id}`}
@@ -152,10 +150,10 @@
             type="text"
             value={step.workingDir}
             oninput={(e) => onUpdate({ workingDir: e.currentTarget.value })}
-            placeholder="Default: application folder"
+            placeholder={t.workingDirPlaceholder}
             spellcheck="false"
           />
-          <button type="button" class="mini-btn" onclick={onBrowseDir}>Folder</button>
+          <button type="button" class="mini-btn" onclick={onBrowseDir}>{t.folder}</button>
         </div>
       </div>
     </div>
@@ -171,7 +169,8 @@
     display: grid;
     grid-template-columns: auto 1fr;
     gap: 12px;
-    transition: opacity 0.15s, box-shadow 0.15s, background 0.15s;
+    position: relative;
+    transition: opacity 0.15s, box-shadow 0.14s, background 0.15s;
   }
 
   .step-card:hover {
@@ -187,15 +186,31 @@
   }
 
   .step-card.is-dragging {
-    opacity: 0.35;
+    opacity: 0.36;
+    outline: 1.5px dashed var(--accent);
+    outline-offset: -1.5px;
   }
 
-  .step-card.drop-before {
-    box-shadow: 0 -2.5px 0 0 var(--accent), var(--shadow-card);
+  .step-card.drop-before::before,
+  .step-card.drop-after::after {
+    content: "";
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    height: 3px;
+    border-radius: 99px;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent-ring);
+    pointer-events: none;
+    z-index: 5;
   }
 
-  .step-card.drop-after {
-    box-shadow: 0 2.5px 0 0 var(--accent), var(--shadow-card);
+  .step-card.drop-before::before {
+    top: -6px;
+  }
+
+  .step-card.drop-after::after {
+    bottom: -6px;
   }
 
   .step-card.status-launching {
@@ -219,8 +234,8 @@
   }
 
   .drag-handle {
-    width: 24px;
-    height: 24px;
+    width: 26px;
+    height: 26px;
     border: none;
     background: transparent;
     border-radius: 6px;
@@ -228,6 +243,7 @@
     place-items: center;
     color: var(--text-muted);
     cursor: grab;
+    touch-action: none;
     transition: background 0.12s, color 0.12s;
   }
 
@@ -348,7 +364,6 @@
     color: var(--red);
   }
 
-  /* macOS switch */
   .toggle {
     position: relative;
     display: inline-block;

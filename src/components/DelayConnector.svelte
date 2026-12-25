@@ -1,5 +1,5 @@
 <script>
-  let { delayAfterMs = 0, onChange } = $props();
+  let { t, delayAfterMs = 0, onChange } = $props();
 
   let seconds = $derived((Number(delayAfterMs) || 0) / 1000);
   let hasDelay = $derived(seconds > 0);
@@ -17,12 +17,12 @@
       <circle cx="8" cy="8.5" r="5.3" stroke="currentColor" stroke-width="1.3" />
       <path d="M8 5.5v3l2 1.2M6.2 1.8h3.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
     </svg>
-    <span>Wait</span>
+    <span>{t.wait}</span>
     <button
       type="button"
       class="nudge"
       onclick={() => applySeconds(seconds - 0.5)}
-      title="Decrease delay by 0.5 s"
+      title={t.decreaseDelay}
     >
       &minus;
     </button>
@@ -42,11 +42,11 @@
       type="button"
       class="nudge"
       onclick={() => applySeconds(seconds + 0.5)}
-      title="Increase delay by 0.5 s"
+      title={t.increaseDelay}
     >
       +
     </button>
-    <span>s</span>
+    <span>{t.secondsUnit}</span>
   </div>
 </div>
 

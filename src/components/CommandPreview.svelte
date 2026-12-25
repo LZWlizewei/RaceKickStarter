@@ -1,5 +1,5 @@
 <script>
-  let { filename = "", script = "", expanded = false, onToggle } = $props();
+  let { t, command = "", expanded = false, onToggle } = $props();
 </script>
 
 <section class="drawer">
@@ -14,14 +14,13 @@
           stroke-linejoin="round"
         />
       </svg>
-      <span>Launch Script Preview</span>
-      <code class="filename">{filename}</code>
+      <span>{t.commandPreviewTitle}</span>
     </span>
-    <span class="note">Standalone PowerShell launch sequence</span>
+    <span class="note">{t.commandPreviewNote}</span>
   </button>
 
   {#if expanded}
-    <pre class="code">{script}</pre>
+    <pre class="code">{command}</pre>
   {/if}
 </section>
 
@@ -67,31 +66,21 @@
     transform: rotate(90deg);
   }
 
-  .filename {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--accent);
-    background: var(--accent-soft);
-    padding: 2px 7px;
-    border-radius: 5px;
-  }
-
   .note {
     font-size: 11px;
     color: var(--text-muted);
   }
 
   .code {
-    max-height: 185px;
-    overflow: auto;
-    padding: 12px 26px 16px;
+    padding: 11px 26px 14px;
     border-top: 1px solid var(--border-hairline);
     font-family: var(--font-mono);
     font-size: 11.5px;
-    line-height: 1.55;
+    line-height: 1.5;
     color: var(--text-secondary);
     background: var(--bg-code);
     user-select: text;
-    white-space: pre;
+    white-space: pre-wrap;
+    word-break: break-all;
   }
 </style>

@@ -19,37 +19,28 @@ export function stemName(path) {
   return basename(path).replace(/\.[^.]+$/, "");
 }
 
-export function profileStats(profile) {
+export function profileStats(profile, t) {
   const active = profile.steps.filter((s) => s.enabled && s.executable.trim());
   const totalDelayMs = active
     .slice(0, -1)
     .reduce((sum, s) => sum + (Number(s.delayAfterMs) || 0), 0);
-  const secs = (totalDelayMs / 1000).toFixed(1).replace(/\.0$/, "");
-  const appLabel = active.length === 1 ? "1 app" : `${active.length} apps`;
-  return totalDelayMs > 0 ? `${appLabel} · ${secs} s delay` : appLabel;
-}
-
-export function sanitisePreviewFilename(name) {
-  const cleaned = (name || "")
-    .trim()
-    .replace(/[<>:"/\\|?*]/g, "_")
-    .replace(/^[. ]+|[. ]+$/g, "");
-  return `${cleaned || "RaceKickStarter_Profile"}.ps1`;
+  const secs = totalDelayMs > 0 ? (totalDelayMs / 1000).toFixed(1).replace(/\.0$/, "") : null;
+  return t.statsSummary(active.length, secs);
 }
 
 /**
  * Resolves the effective icon source path for a profile:
  * primary application step first, otherwise any manually selected icon file.
  */
-export function resolveIconSource(profile) {
-  if (!profile) return { path: "", label: "No icon selected", fromPrimary: false };
+export function resolveIconSource(profile, t) {
+  if (!profile) return { path: "", label: t.iconLabelNone, fromPrimary: false };
   if (profile.primaryStepId) {
     const primary = profile.steps.find((s) => s.id === profile.primaryStepId);
     if (primary && primary.executable.trim()) {
       const appName = primary.name.trim() || stemName(primary.executable);
       return {
         path: primary.executable.trim(),
-        label: `Primary: ${appName} + Kickstarter badge`,
+        label: t.iconLabelPrimary(appName),
         fromPrimary: true,
       };
     }
@@ -58,13 +49,13 @@ export function resolveIconSource(profile) {
   if (manual) {
     return {
       path: manual,
-      label: `${basename(manual)} + Kickstarter badge`,
+      label: t.iconLabelCustom(basename(manual)),
       fromPrimary: false,
     };
   }
   return {
     path: "",
-    label: "Select a primary app or custom icon",
+    label: t.iconLabelNone,
     fromPrimary: false,
   };
 }

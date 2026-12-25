@@ -2,9 +2,10 @@
   import { monogram, profileStats, resolveIconSource } from "../lib/helpers.js";
 
   let {
+    t,
     profile,
     iconPreviews = {},
-    saveStatus = "Saved",
+    saveState = "saved",
     isLaunching = false,
     isGenerating = false,
     onNameInput,
@@ -15,8 +16,11 @@
     onDeleteProfile,
   } = $props();
 
-  let iconSource = $derived(resolveIconSource(profile));
+  let iconSource = $derived(resolveIconSource(profile, t));
   let previewUri = $derived(iconSource.path ? iconPreviews[iconSource.path] : null);
+  let saveLabel = $derived(
+    saveState === "saving" ? t.saving : saveState === "failed" ? t.saveFailed : t.saved
+  );
 </script>
 
 <header class="profile-header">
@@ -26,14 +30,14 @@
         type="button"
         class="icon-tile"
         onclick={onPickCustomIcon}
-        title="Click to choose a custom icon override (.ico / .exe / .png)"
+        title={t.customIconTooltip}
       >
         {#if previewUri}
-          <img src={previewUri} alt="Shortcut icon preview" />
+          <img src={previewUri} alt="" />
         {:else}
           <span class="icon-fallback">{monogram(profile.name)}</span>
         {/if}
-        <span class="hover-hint">Custom</span>
+        <span class="hover-hint">{t.customIconBadge}</span>
       </button>
 
       {#if !iconSource.fromPrimary && profile.iconPath}
@@ -41,7 +45,7 @@
           type="button"
           class="clear-btn"
           onclick={onClearCustomIcon}
-          title="Clear custom icon"
+          title={t.clearCustomIcon}
         >
           &times;
         </button>
@@ -55,14 +59,14 @@
           type="text"
           value={profile.name}
           oninput={(e) => onNameInput(e.currentTarget.value)}
-          placeholder="Profile name (e.g. iRacing Rig)"
+          placeholder={t.profileNamePlaceholder}
           spellcheck="false"
         />
-        <span class={["save-badge", saveStatus === "Saving…" && "saving"]}>{saveStatus}</span>
+        <span class={["save-badge", saveState === "saving" && "saving"]}>{saveLabel}</span>
       </div>
 
       <div class="sub-row">
-        <span>{profileStats(profile)}</span>
+        <span>{profileStats(profile, t)}</span>
         <span class="dot">&middot;</span>
         <span
           class={["icon-badge-info", iconSource.fromPrimary && "is-primary"]}
@@ -79,7 +83,7 @@
       type="button"
       class="btn btn-icon-danger"
       onclick={onDeleteProfile}
-      title="Delete this profile"
+      title={t.deleteProfileTitle}
     >
       <svg viewBox="0 0 16 16" fill="none">
         <path
@@ -97,7 +101,7 @@
       class="btn btn-primary"
       disabled={isGenerating}
       onclick={onGenerateShortcut}
-      title="Generate standalone launch script and Desktop shortcut with Kickstarter icon"
+      title={t.generateShortcutTitle}
     >
       <svg viewBox="0 0 16 16" fill="none">
         <path
@@ -108,7 +112,7 @@
           stroke-linejoin="round"
         />
       </svg>
-      {isGenerating ? "Generating…" : "Generate Shortcut"}
+      {isGenerating ? t.generating : t.generateShortcut}
     </button>
 
     <button
@@ -116,12 +120,12 @@
       class="btn btn-launch"
       disabled={isLaunching}
       onclick={onLaunchNow}
-      title="Launch this sequence directly from RaceKickStarter"
+      title={t.launchNowTitle}
     >
       <svg viewBox="0 0 16 16" fill="none">
         <path d="M4.5 3L13 8L4.5 13V3Z" fill="currentColor" />
       </svg>
-      {isLaunching ? "Launching…" : "Launch Now"}
+      {isLaunching ? t.launching : t.launchNow}
     </button>
   </div>
 </header>

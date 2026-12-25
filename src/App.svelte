@@ -4,35 +4,36 @@
   import ProfileHeader from "./components/ProfileHeader.svelte";
   import StepCard from "./components/StepCard.svelte";
   import DelayConnector from "./components/DelayConnector.svelte";
-  import ScriptPreview from "./components/ScriptPreview.svelte";
-  import {
-    makeId,
-    resolveIconSource,
-    sanitisePreviewFilename,
-    stemName,
-  } from "./lib/helpers.js";
+  import CommandPreview from "./components/CommandPreview.svelte";
+  import { getTranslator } from "./lib/i18n.js";
+  import { makeId, resolveIconSource, stemName } from "./lib/helpers.js";
 
   const { invoke } = window.__TAURI__.core;
   const { listen } = window.__TAURI__.event;
 
-  let config = $state({ scriptsDir: "", theme: "system", profiles: [] });
+  let config = $state({ theme: "system", language: "en-GB", profiles: [] });
   let activeProfileId = $state(null);
   let iconPreviews = $state({});
   let stepStatuses = $state({});
   let launchingProfileId = $state(null);
   let isGenerating = $state(false);
-  let saveStatus = $state("Saved");
+  let saveState = $state("saved");
   let previewExpanded = $state(false);
-  let scriptPreview = $state("");
+  let runnerCommand = $state("");
   let toasts = $state([]);
 
-  // Drag-and-drop transient state
+  // Pointer-based drag-and-drop state (immune to WebView2 HTML5 drag interception)
   let draggedStepId = $state(null);
   let dropTargetId = $state(null);
   let dropPosition = $state(null);
+  let dragGhostY = $state(0);
+  let dragGhostLabel = $state("");
+  let sequenceListEl = $state(null);
+  let sequenceScrollEl = $state(null);
 
   let saveTimer = null;
 
+  let t = $derived(getTranslator(config.language));
   let activeProfile = $derived(
     config.profiles.find((p) => p.id === activeProfileId) || null
   );
@@ -44,11 +45,11 @@
     invoke("set_window_theme", { theme: mode }).catch(() => {});
   }
 
-  function showToast(title, body, { isError = false, actionLabel = null, onAction = null } = {}) {
+  function showToast(title, body, { isError = false } = {}) {
     const id = makeId("toast");
-    toasts = [...toasts, { id, title, body, isError, actionLabel, onAction }];
+    toasts = [...toasts, { id, title, body, isError }];
     setTimeout(() => {
-      toasts = toasts.filter((t) => t.id !== id);
+      toasts = toasts.filter((item) => item.id !== id);
     }, isError ? 6000 : 5000);
   }
 
@@ -60,31 +61,31 @@
     iconPreviews = { ...iconPreviews, [key]: uri || null };
   }
 
-  async function refreshScriptPreview() {
+  async function refreshCommandPreview() {
     if (!previewExpanded || !activeProfile) return;
-    scriptPreview = await invoke("preview_script", { profile: activeProfile });
+    runnerCommand = await invoke("preview_runner_command", { profile: activeProfile });
   }
 
   function scheduleSave() {
-    saveStatus = "Saving…";
+    saveState = "saving";
     clearTimeout(saveTimer);
     saveTimer = setTimeout(async () => {
       try {
         await invoke("save_config", { config });
-        saveStatus = "Saved";
+        saveState = "saved";
       } catch (err) {
-        saveStatus = "Save failed";
-        showToast("Could not save configuration", String(err), { isError: true });
+        saveState = "failed";
+        showToast(t.toastSaveFailed, String(err), { isError: true });
       }
     }, 240);
-    refreshScriptPreview();
+    refreshCommandPreview();
   }
 
   function createProfile() {
     const index = config.profiles.length + 1;
     const profile = {
       id: makeId("profile"),
-      name: index === 1 ? "iRacing Rig" : `Launch Suite ${index}`,
+      name: t.defaultNewProfile(index),
       iconPath: "",
       primaryStepId: null,
       steps: [],
@@ -105,7 +106,7 @@
     if (!activeProfile) return;
     const step = {
       id: makeId("step"),
-      name: executable ? stemName(executable) : "New Application",
+      name: executable ? stemName(executable) : t.defaultNewStep,
       executable,
       arguments: "",
       workingDir: "",
@@ -113,7 +114,6 @@
       enabled: true,
     };
     activeProfile.steps.push(step);
-    // Automatically set the first added executable as the primary icon source if none is selected.
     if (executable && !activeProfile.primaryStepId && !activeProfile.iconPath) {
       activeProfile.primaryStepId = step.id;
       ensureIconPreview(executable);
@@ -139,9 +139,7 @@
     } else {
       activeProfile.primaryStepId = stepId;
       const step = activeProfile.steps.find((s) => s.id === stepId);
-      if (step?.executable) {
-        ensureIconPreview(step.executable);
-      }
+      if (step?.executable) ensureIconPreview(step.executable);
     }
     scheduleSave();
   }
@@ -162,7 +160,7 @@
     const step = activeProfile.steps.find((s) => s.id === stepId);
     if (!step) return;
     const patch = { executable: picked };
-    if (!step.name.trim() || step.name === "New Application") {
+    if (!step.name.trim() || step.name === "New Application" || step.name === "新建软件") {
       patch.name = stemName(picked);
     }
     updateStep(stepId, patch);
@@ -183,7 +181,6 @@
     const picked = await invoke("pick_icon");
     if (!picked) return;
     activeProfile.iconPath = picked;
-    // Clear primary step override when the user explicitly selects a custom icon file.
     activeProfile.primaryStepId = null;
     await ensureIconPreview(picked);
     scheduleSave();
@@ -200,18 +197,12 @@
     isGenerating = true;
     try {
       await invoke("save_config", { config });
-      const res = await invoke("generate_shortcut", {
-        profile: activeProfile,
-        scriptsDir: config.scriptsDir,
-      });
-      const lines = [`Shortcut: ${res.shortcutPath}`, `Script: ${res.scriptPath}`];
-      if (res.iconPath) lines.push(`Icon: ${res.iconPath}`);
-      showToast("Desktop shortcut created", lines.join("\n"), {
-        actionLabel: "Open Scripts Folder",
-        onAction: () => invoke("open_folder", { path: config.scriptsDir }),
-      });
+      const res = await invoke("generate_shortcut", { profile: activeProfile });
+      const lines = [t.shortcutLine(res.shortcutPath), t.commandLine(res.runnerCommand)];
+      if (res.iconPath) lines.push(t.iconLine(res.iconPath));
+      showToast(t.toastShortcutCreated, lines.join("\n"));
     } catch (err) {
-      showToast("Shortcut generation failed", String(err), { isError: true });
+      showToast(t.toastShortcutFailed, String(err), { isError: true });
     } finally {
       isGenerating = false;
     }
@@ -225,55 +216,85 @@
       await invoke("launch_profile", { profile: activeProfile });
     } catch (err) {
       launchingProfileId = null;
-      showToast("Launch failed", String(err), { isError: true });
+      showToast(t.toastLaunchFailed, String(err), { isError: true });
     }
   }
 
-  /* Drag-and-drop handlers */
-  function handleDragStart(e, stepId) {
+  /* Pointer Events drag-and-drop sorting */
+  function startPointerDrag(e, stepId) {
+    if (e.button !== 0 || !activeProfile || activeProfile.steps.length < 2) return;
+    e.preventDefault();
+
+    const step = activeProfile.steps.find((s) => s.id === stepId);
     draggedStepId = stepId;
-    e.dataTransfer.effectAllowed = "move";
-    e.dataTransfer.setData("text/plain", stepId);
-  }
+    dragGhostLabel = step?.name.trim() || stemName(step?.executable || "") || t.defaultNewStep;
+    dragGhostY = e.clientY;
+    document.body.style.cursor = "grabbing";
 
-  function handleDragOver(e, stepId) {
-    if (!draggedStepId || draggedStepId === stepId) return;
-    e.preventDefault();
-    e.dataTransfer.dropEffect = "move";
-    const rect = e.currentTarget.getBoundingClientRect();
-    dropTargetId = stepId;
-    dropPosition = e.clientY < rect.top + rect.height / 2 ? "before" : "after";
-  }
+    const updateDropTarget = (clientY) => {
+      dragGhostY = clientY;
 
-  function handleDragLeave() {
-    dropTargetId = null;
-    dropPosition = null;
-  }
+      // Gently scroll container when dragging close to its top or bottom edge.
+      if (sequenceScrollEl) {
+        const sr = sequenceScrollEl.getBoundingClientRect();
+        if (clientY < sr.top + 48) sequenceScrollEl.scrollTop -= 12;
+        else if (clientY > sr.bottom - 48) sequenceScrollEl.scrollTop += 12;
+      }
 
-  function handleDrop(e, targetId) {
-    e.preventDefault();
-    if (!activeProfile || !draggedStepId || draggedStepId === targetId) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const insertBefore = e.clientY < rect.top + rect.height / 2;
+      if (!sequenceListEl) return;
+      const cards = Array.from(sequenceListEl.querySelectorAll("[data-step-id]"));
+      let bestId = null;
+      let bestPos = null;
+      let bestDist = Infinity;
 
-    const fromIdx = activeProfile.steps.findIndex((s) => s.id === draggedStepId);
-    if (fromIdx === -1) return;
-    const [moved] = activeProfile.steps.splice(fromIdx, 1);
-    let targetIdx = activeProfile.steps.findIndex((s) => s.id === targetId);
-    if (targetIdx === -1) return;
-    if (!insertBefore) targetIdx += 1;
-    activeProfile.steps.splice(targetIdx, 0, moved);
+      for (const card of cards) {
+        const id = card.dataset.stepId;
+        if (id === draggedStepId) continue;
+        const rect = card.getBoundingClientRect();
+        const mid = rect.top + rect.height / 2;
+        const dist = Math.abs(clientY - mid);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestId = id;
+          bestPos = clientY < mid ? "before" : "after";
+        }
+      }
 
-    draggedStepId = null;
-    dropTargetId = null;
-    dropPosition = null;
-    scheduleSave();
-  }
+      dropTargetId = bestId;
+      dropPosition = bestPos;
+    };
 
-  function handleDragEnd() {
-    draggedStepId = null;
-    dropTargetId = null;
-    dropPosition = null;
+    const finishDrag = (commit) => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+      document.body.style.cursor = "";
+
+      if (commit && activeProfile && draggedStepId && dropTargetId && draggedStepId !== dropTargetId) {
+        const fromIdx = activeProfile.steps.findIndex((s) => s.id === draggedStepId);
+        if (fromIdx !== -1) {
+          const [moved] = activeProfile.steps.splice(fromIdx, 1);
+          let targetIdx = activeProfile.steps.findIndex((s) => s.id === dropTargetId);
+          if (targetIdx !== -1) {
+            if (dropPosition === "after") targetIdx += 1;
+            activeProfile.steps.splice(targetIdx, 0, moved);
+            scheduleSave();
+          }
+        }
+      }
+
+      draggedStepId = null;
+      dropTargetId = null;
+      dropPosition = null;
+    };
+
+    const onMove = (ev) => updateDropTarget(ev.clientY);
+    const onUp = () => finishDrag(true);
+    const onCancel = () => finishDrag(false);
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
   }
 
   onMount(() => {
@@ -289,29 +310,35 @@
         if (payload.stepId) {
           stepStatuses = {
             ...stepStatuses,
-            [payload.stepId]: { status: payload.status, detail: payload.detail },
+            [payload.stepId]: {
+              status: payload.status,
+              delayMs: payload.delayMs ?? null,
+              error: payload.error ?? null,
+            },
           };
         }
         if (payload.status === "finished") {
           launchingProfileId = null;
-          showToast("Launch sequence complete", "All enabled applications have been started.");
+          showToast(t.toastLaunchComplete, t.toastLaunchCompleteBody);
         } else if (payload.status === "failed") {
-          showToast("Step failed to start", payload.detail, { isError: true });
+          showToast(t.toastStepFailed, payload.error || "", { isError: true });
         }
       });
 
       try {
         config = await invoke("load_config");
+        if (!config.language) config.language = "en-GB";
         applyTheme(config.theme || "system");
+        document.documentElement.lang = config.language;
         activeProfileId = config.profiles[0]?.id || null;
         await Promise.all(
           config.profiles.map((p) => {
-            const src = resolveIconSource(p);
+            const src = resolveIconSource(p, getTranslator(config.language));
             return src.path ? ensureIconPreview(src.path) : Promise.resolve();
           })
         );
       } catch (err) {
-        showToast("Failed to load configuration", String(err), { isError: true });
+        showToast(t.toastLoadFailed, String(err), { isError: true });
       }
     })();
 
@@ -324,14 +351,15 @@
 
 <div class="app-shell">
   <Sidebar
+    {t}
     profiles={config.profiles}
     {activeProfileId}
-    scriptsDir={config.scriptsDir}
     theme={config.theme}
+    language={config.language}
     {iconPreviews}
     onSelectProfile={(id) => {
       activeProfileId = id;
-      refreshScriptPreview();
+      refreshCommandPreview();
     }}
     onCreateProfile={createProfile}
     onChangeTheme={(mode) => {
@@ -339,34 +367,28 @@
       applyTheme(mode);
       scheduleSave();
     }}
-    onPickScriptsDir={async () => {
-      const picked = await invoke("pick_folder", { initialDir: config.scriptsDir || null });
-      if (picked) {
-        config.scriptsDir = picked;
-        scheduleSave();
-      }
-    }}
-    onOpenScriptsDir={async () => {
-      try {
-        await invoke("open_folder", { path: config.scriptsDir });
-      } catch (err) {
-        showToast("Failed to open folder", String(err), { isError: true });
-      }
+    onChangeLanguage={(lang) => {
+      config.language = lang;
+      document.documentElement.lang = lang;
+      scheduleSave();
     }}
   />
 
   <main class="workspace">
     {#if !activeProfile}
       <div class="empty-state">
-        <h2>No Launch Profile Selected</h2>
-        <p>Create a profile to arrange your drivers, overlays, plugins, and game.</p>
-        <button type="button" class="btn btn-primary" onclick={createProfile}>Create Profile</button>
+        <h2>{t.noProfileTitle}</h2>
+        <p>{t.noProfileBody}</p>
+        <button type="button" class="btn btn-primary" onclick={createProfile}>
+          {t.createProfile}
+        </button>
       </div>
     {:else}
       <ProfileHeader
+        {t}
         profile={activeProfile}
         {iconPreviews}
-        {saveStatus}
+        {saveState}
         isLaunching={launchingProfileId === activeProfile.id}
         {isGenerating}
         onNameInput={(val) => {
@@ -380,12 +402,12 @@
         onDeleteProfile={deleteActiveProfile}
       />
 
-      <section class="sequence-scroll">
+      <section class="sequence-scroll" bind:this={sequenceScrollEl}>
         <div class="sequence-toolbar">
           <div>
-            <h2>Launch Sequence</h2>
+            <h2>{t.launchSequence}</h2>
             <p class="hint">
-              Drag cards to reorder. Mark one app as <strong>Primary Icon</strong> to badge its icon with Kickstarter.
+              {t.sequenceHintPrefix} <strong>{t.sequenceHintHighlight}</strong> {t.sequenceHintSuffix}
             </p>
           </div>
           <div class="toolbar-buttons">
@@ -400,17 +422,17 @@
               <svg viewBox="0 0 16 16" fill="none">
                 <path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
               </svg>
-              Browse &amp; Add App
+              {t.browseAndAdd}
             </button>
             <button type="button" class="btn btn-ghost" onclick={() => addStep("")}>
-              Add Blank Step
+              {t.addBlankStep}
             </button>
           </div>
         </div>
 
         {#if activeProfile.steps.length === 0}
           <div class="sequence-empty">
-            <p>No applications in this sequence yet.</p>
+            <p>{t.sequenceEmptyText}</p>
             <button
               type="button"
               class="btn btn-secondary"
@@ -419,14 +441,15 @@
                 if (picked) addStep(picked);
               }}
             >
-              Browse for First Application
+              {t.browseFirstApp}
             </button>
           </div>
         {:else}
-          <div class="sequence-list" role="list">
+          <div class="sequence-list" role="list" bind:this={sequenceListEl}>
             {#each activeProfile.steps as step, idx (step.id)}
               <div class="step-wrapper">
                 <StepCard
+                  {t}
                   {step}
                   index={idx}
                   isPrimary={activeProfile.primaryStepId === step.id}
@@ -438,14 +461,11 @@
                   onRemove={() => removeStep(step.id)}
                   onBrowseExe={() => browseStepExe(step.id)}
                   onBrowseDir={() => browseStepDir(step.id)}
-                  onDragStart={handleDragStart}
-                  onDragOver={handleDragOver}
-                  onDragLeave={handleDragLeave}
-                  onDrop={handleDrop}
-                  onDragEnd={handleDragEnd}
+                  onStartPointerDrag={startPointerDrag}
                 />
                 {#if idx < activeProfile.steps.length - 1}
                   <DelayConnector
+                    {t}
                     delayAfterMs={step.delayAfterMs}
                     onChange={(ms) => updateStep(step.id, { delayAfterMs: ms })}
                   />
@@ -456,18 +476,32 @@
         {/if}
       </section>
 
-      <ScriptPreview
-        filename={sanitisePreviewFilename(activeProfile.name)}
-        script={scriptPreview}
+      <CommandPreview
+        {t}
+        command={runnerCommand}
         expanded={previewExpanded}
         onToggle={async () => {
           previewExpanded = !previewExpanded;
-          if (previewExpanded) await refreshScriptPreview();
+          if (previewExpanded) await refreshCommandPreview();
         }}
       />
     {/if}
   </main>
 </div>
+
+{#if draggedStepId}
+  <div class="drag-ghost" style={`top: ${dragGhostY - 18}px;`}>
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor">
+      <circle cx="5.5" cy="4" r="1.25" />
+      <circle cx="10.5" cy="4" r="1.25" />
+      <circle cx="5.5" cy="8" r="1.25" />
+      <circle cx="10.5" cy="8" r="1.25" />
+      <circle cx="5.5" cy="12" r="1.25" />
+      <circle cx="10.5" cy="12" r="1.25" />
+    </svg>
+    <span>{dragGhostLabel}</span>
+  </div>
+{/if}
 
 <div class="toast-container" aria-live="polite">
   {#each toasts as toast (toast.id)}
@@ -475,18 +509,6 @@
       <div class="toast-title">{toast.title}</div>
       {#if toast.body}
         <div class="toast-body">{toast.body}</div>
-      {/if}
-      {#if toast.actionLabel && toast.onAction}
-        <button
-          type="button"
-          class="toast-action"
-          onclick={() => {
-            toast.onAction();
-            toasts = toasts.filter((t) => t.id !== toast.id);
-          }}
-        >
-          {toast.actionLabel}
-        </button>
       {/if}
     </div>
   {/each}
@@ -579,6 +601,23 @@
     max-width: 900px;
   }
 
+  .drag-ghost {
+    position: fixed;
+    left: 290px;
+    z-index: 90;
+    pointer-events: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 99px;
+    background: var(--accent);
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  }
+
   .toast-container {
     position: fixed;
     right: 20px;
@@ -587,7 +626,7 @@
     flex-direction: column;
     gap: 8px;
     z-index: 100;
-    max-width: 440px;
+    max-width: 460px;
   }
 
   .toast {
@@ -615,21 +654,6 @@
     color: var(--text-secondary);
     word-break: break-all;
     white-space: pre-line;
-  }
-
-  .toast-action {
-    margin-top: 7px;
-    background: none;
-    border: none;
-    color: var(--accent);
-    font-family: var(--font-ui);
-    font-size: 11.5px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .toast-action:hover {
-    text-decoration: underline;
   }
 
   @keyframes toast-in {
