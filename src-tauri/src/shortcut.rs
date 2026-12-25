@@ -1,4 +1,5 @@
 use crate::config::{LaunchProfile, LaunchStep};
+use crate::icon;
 use serde::Serialize;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -8,6 +9,7 @@ use std::path::{Path, PathBuf};
 pub struct GeneratedShortcut {
     pub script_path: String,
     pub shortcut_path: String,
+    pub icon_path: Option<String>,
 }
 
 /// Escapes single quotes for PowerShell single-quoted string literals.
@@ -120,14 +122,28 @@ pub fn generate(profile: &LaunchProfile, scripts_dir: &str) -> Result<GeneratedS
     fs::write(&script_path, bytes).map_err(|e| format!("Failed to write launch script: {e}"))?;
 
     let shortcut_path = desktop_dir()?.join(format!("{stem}.lnk"));
-    let icon = (!profile.icon_path.trim().is_empty()).then_some(profile.icon_path.trim());
+    let generated_icon = icon::generate_profile_ico(profile, &stem)?;
+    let icon_str = generated_icon
+        .as_ref()
+        .map(|p| p.to_string_lossy().into_owned())
+        .or_else(|| {
+            let fallback = profile.icon_path.trim();
+            (!fallback.is_empty()).then(|| fallback.to_owned())
+        });
     let description = format!("Launch {} via RaceKickStarter", profile.name.trim());
 
-    create_windows_shortcut(&shortcut_path, &script_path, &dir, icon, &description)?;
+    create_windows_shortcut(
+        &shortcut_path,
+        &script_path,
+        &dir,
+        icon_str.as_deref(),
+        &description,
+    )?;
 
     Ok(GeneratedShortcut {
         script_path: script_path.to_string_lossy().into_owned(),
         shortcut_path: shortcut_path.to_string_lossy().into_owned(),
+        icon_path: icon_str,
     })
 }
 
@@ -230,6 +246,7 @@ mod tests {
             id: "test".into(),
             name: "iRacing Rig".into(),
             icon_path: String::new(),
+            primary_step_id: None,
             steps: vec![
                 LaunchStep {
                     id: "1".into(),

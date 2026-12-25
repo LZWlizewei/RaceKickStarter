@@ -2,11 +2,23 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
 
+/// Colour appearance preference persisted across sessions.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ThemeMode {
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
 /// Root application configuration persisted in `%LOCALAPPDATA%\RaceKickStarter\config.json`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppConfig {
     pub scripts_dir: String,
+    #[serde(default)]
+    pub theme: ThemeMode,
     pub profiles: Vec<LaunchProfile>,
 }
 
@@ -16,7 +28,11 @@ pub struct AppConfig {
 pub struct LaunchProfile {
     pub id: String,
     pub name: String,
+    #[serde(default)]
     pub icon_path: String,
+    /// Optional ID of the primary application step whose icon is used for the shortcut.
+    #[serde(default)]
+    pub primary_step_id: Option<String>,
     pub steps: Vec<LaunchStep>,
 }
 
@@ -51,14 +67,20 @@ pub fn default_scripts_dir() -> String {
         .into_owned()
 }
 
+pub fn generated_icons_dir() -> PathBuf {
+    app_data_dir().join("icons")
+}
+
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
             scripts_dir: default_scripts_dir(),
+            theme: ThemeMode::System,
             profiles: vec![LaunchProfile {
                 id: "iracing-rig".into(),
                 name: "iRacing Rig".into(),
                 icon_path: String::new(),
+                primary_step_id: Some("step-iracing".into()),
                 steps: vec![
                     LaunchStep {
                         id: "step-driver".into(),
@@ -110,7 +132,8 @@ pub fn load() -> Result<AppConfig, String> {
 pub fn save(config: &AppConfig) -> Result<(), String> {
     let path = config_file_path();
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("Failed to create config directory: {e}"))?;
+        fs::create_dir_all(parent)
+            .map_err(|e| format!("Failed to create config directory: {e}"))?;
     }
     let json = serde_json::to_string_pretty(config)
         .map_err(|e| format!("Failed to serialise config: {e}"))?;

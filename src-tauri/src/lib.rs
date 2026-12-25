@@ -1,11 +1,12 @@
 mod config;
+mod icon;
 mod launcher;
 mod shortcut;
 
-use base64::Engine;
-use config::{AppConfig, LaunchProfile};
+use config::{AppConfig, LaunchProfile, ThemeMode};
 use shortcut::GeneratedShortcut;
 use std::path::Path;
+use tauri::{Theme, WebviewWindow};
 
 #[tauri::command]
 fn load_config() -> Result<AppConfig, String> {
@@ -36,6 +37,18 @@ fn launch_profile(app: tauri::AppHandle, profile: LaunchProfile) -> Result<(), S
 }
 
 #[tauri::command]
+fn set_window_theme(window: WebviewWindow, theme: ThemeMode) -> Result<(), String> {
+    let target = match theme {
+        ThemeMode::System => None,
+        ThemeMode::Light => Some(Theme::Light),
+        ThemeMode::Dark => Some(Theme::Dark),
+    };
+    window
+        .set_theme(target)
+        .map_err(|e| format!("Failed to update window theme: {e}"))
+}
+
+#[tauri::command]
 async fn pick_executable() -> Option<String> {
     rfd::AsyncFileDialog::new()
         .set_title("Select Application")
@@ -49,8 +62,8 @@ async fn pick_executable() -> Option<String> {
 #[tauri::command]
 async fn pick_icon() -> Option<String> {
     rfd::AsyncFileDialog::new()
-        .set_title("Select Shortcut Icon")
-        .add_filter("Windows Icons & Executables", &["ico", "exe"])
+        .set_title("Select Custom Icon Source")
+        .add_filter("Icons & Executables", &["ico", "png", "exe", "lnk"])
         .add_filter("Icon files (*.ico)", &["ico"])
         .pick_file()
         .await
@@ -72,15 +85,11 @@ async fn pick_folder(initial_dir: Option<String>) -> Option<String> {
         .map(|h| h.path().to_string_lossy().into_owned())
 }
 
+/// Extracts an icon from the given `.exe`, `.lnk`, `.ico`, or `.png` and returns a PNG data URI
+/// composited with the KICKSTARTER base badge underneath.
 #[tauri::command]
-fn read_icon_preview(path: String) -> Option<String> {
-    let trimmed = path.trim();
-    if !trimmed.to_ascii_lowercase().ends_with(".ico") {
-        return None;
-    }
-    let bytes = std::fs::read(trimmed).ok()?;
-    let encoded = base64::engine::general_purpose::STANDARD.encode(bytes);
-    Some(format!("data:image/x-icon;base64,{encoded}"))
+fn preview_badged_icon(path: String) -> Option<String> {
+    icon::preview_badged_data_uri(&path).ok()
 }
 
 #[tauri::command]
@@ -103,10 +112,11 @@ pub fn run() {
             preview_script,
             generate_shortcut,
             launch_profile,
+            set_window_theme,
             pick_executable,
             pick_icon,
             pick_folder,
-            read_icon_preview,
+            preview_badged_icon,
             open_folder,
         ])
         .run(tauri::generate_context!())
