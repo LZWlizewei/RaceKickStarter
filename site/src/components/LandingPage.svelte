@@ -16,11 +16,23 @@
   let lang = $state<Lang>('en');
   let geoCountry = $state<string | null>(null);
   let geoSource = $state<'url' | 'manual' | 'ip' | 'browser'>('browser');
+  let hasEdgeProxy = $state(false);
   let theme = $state<'light' | 'dark'>('light');
   let activeDemoIndex = $state(0);
   let releaseTag = $state<string | null>(null);
-  let installerUrl = $state('https://github.com/LZWlizewei/RaceKickStarter/releases');
-  let portableUrl = $state('https://github.com/LZWlizewei/RaceKickStarter/releases');
+  let githubInstallerUrl = $state('https://github.com/LZWlizewei/RaceKickStarter/releases');
+  let githubPortableUrl = $state('https://github.com/LZWlizewei/RaceKickStarter/releases');
+
+  // Use Cloudflare edge download proxy for mainland China visitors when hosted on Cloudflare Pages
+  const useChinaMirror = $derived(
+    hasEdgeProxy && (geoCountry === 'CN' || (geoCountry === null && lang === 'zh'))
+  );
+  const installerUrl = $derived(
+    useChinaMirror ? asset('api/download?type=installer') : githubInstallerUrl
+  );
+  const portableUrl = $derived(
+    useChinaMirror ? asset('api/download?type=portable') : githubPortableUrl
+  );
 
   // Live animated sequence step state: 0=step1, 1=wait1, 2=step2, 3=wait2, 4=step3
   let seqPhase = $state(0);
@@ -69,6 +81,26 @@
   }
 
   async function hydrateLatestRelease() {
+    // 1. Prefer same-origin Cloudflare Pages Function (/api/release) so mainland China never needs api.github.com
+    try {
+      const edgeRes = await fetch(asset('api/release'), {
+        headers: { Accept: 'application/json' },
+      });
+      if (edgeRes.ok) {
+        const edgeData = await edgeRes.json();
+        if (edgeData?.source === 'cloudflare') {
+          hasEdgeProxy = true;
+          if (edgeData.tag) releaseTag = edgeData.tag;
+          if (edgeData.installer?.githubUrl) githubInstallerUrl = edgeData.installer.githubUrl;
+          if (edgeData.portable?.githubUrl) githubPortableUrl = edgeData.portable.githubUrl;
+          return;
+        }
+      }
+    } catch {
+      // Fall through to GitHub API when hosted on GitHub Pages
+    }
+
+    // 2. Fallback for GitHub Pages / local preview
     try {
       const res = await fetch(
         'https://api.github.com/repos/LZWlizewei/RaceKickStarter/releases/latest',
@@ -80,8 +112,8 @@
       const assets = Array.isArray(data?.assets) ? data.assets : [];
       const inst = assets.find((a: { name?: string }) => a.name?.endsWith('_x64-setup.exe'));
       const port = assets.find((a: { name?: string }) => a.name?.endsWith('-windows-x64-portable.zip'));
-      if (inst?.browser_download_url) installerUrl = inst.browser_download_url;
-      if (port?.browser_download_url) portableUrl = port.browser_download_url;
+      if (inst?.browser_download_url) githubInstallerUrl = inst.browser_download_url;
+      if (port?.browser_download_url) githubPortableUrl = port.browser_download_url;
     } catch {
       // Keep default Releases page links
     }
@@ -100,14 +132,17 @@
     document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
     document.title = COPY[lang].title;
 
-    if (initial.source === 'browser') {
+    if (initial.source === 'browser' || !geoCountry) {
       detectLocaleByIp(normalizedBase).then((detected) => {
-        if (!detected || geoSource === 'manual' || geoSource === 'url') return;
-        lang = detected.lang;
+        if (!detected) return;
         geoCountry = detected.country;
-        geoSource = 'ip';
-        document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
-        document.title = COPY[lang].title;
+        // Only auto-switch language if user hasn't explicitly chosen via URL or manual click
+        if (geoSource === 'browser') {
+          lang = detected.lang;
+          geoSource = 'ip';
+          document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+          document.title = COPY[lang].title;
+        }
       });
     }
 
@@ -540,8 +575,8 @@
         <div class="flex w-full flex-wrap gap-3 sm:w-auto sm:flex-nowrap">
           <a
             href={installerUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+            target={useChinaMirror ? undefined : '_blank'}
+            rel={useChinaMirror ? undefined : 'noopener noreferrer'}
             class="inline-flex flex-1 items-center justify-center gap-2 rounded-[8px] px-5 py-3 text-[14px] font-semibold text-white transition-colors sm:flex-initial whitespace-nowrap"
             style="background: var(--accent);"
           >
@@ -555,8 +590,8 @@
 
           <a
             href={portableUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+            target={useChinaMirror ? undefined : '_blank'}
+            rel={useChinaMirror ? undefined : 'noopener noreferrer'}
             class="inline-flex flex-1 items-center justify-center rounded-[8px] border border-line-strong surface-bg px-5 py-3 text-[14px] font-semibold text-ink transition-colors hover:surface-pill sm:flex-initial whitespace-nowrap"
           >
             {t.btnPortable}
