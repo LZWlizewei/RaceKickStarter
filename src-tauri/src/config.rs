@@ -16,7 +16,7 @@ fn default_language() -> String {
     "en-GB".into()
 }
 
-/// Root application configuration persisted in `%LOCALAPPDATA%\RaceKickStarter\config.json`.
+/// Root application configuration persisted in `<install_dir>\data\config.json`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppConfig {
@@ -54,11 +54,13 @@ pub struct LaunchStep {
     pub enabled: bool,
 }
 
-fn app_data_dir() -> PathBuf {
-    let base = std::env::var_os("LOCALAPPDATA")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("."));
-    base.join("RaceKickStarter")
+/// Resolves `<install_dir>\data` alongside the running executable.
+pub fn app_data_dir() -> PathBuf {
+    std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(PathBuf::from))
+        .unwrap_or_else(|| PathBuf::from("."))
+        .join("data")
 }
 
 pub fn config_file_path() -> PathBuf {
@@ -67,6 +69,10 @@ pub fn config_file_path() -> PathBuf {
 
 pub fn generated_icons_dir() -> PathBuf {
     app_data_dir().join("icons")
+}
+
+pub fn webview_data_dir() -> PathBuf {
+    app_data_dir().join("webview")
 }
 
 impl Default for AppConfig {

@@ -6,7 +6,7 @@ mod shortcut;
 use config::{AppConfig, LaunchProfile, ThemeMode};
 use shortcut::GeneratedShortcut;
 use std::path::Path;
-use tauri::{Theme, WebviewWindow};
+use tauri::{Theme, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 #[tauri::command]
 fn load_config() -> Result<AppConfig, String> {
@@ -92,6 +92,27 @@ fn preview_badged_icon(path: String) -> Option<String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .setup(|app| {
+            let webview_dir = config::webview_data_dir();
+            let _ = std::fs::create_dir_all(&webview_dir);
+
+            let mut builder =
+                WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+                    .title("RaceKickStarter")
+                    .inner_size(1100.0, 740.0)
+                    .min_inner_size(860.0, 580.0)
+                    .resizable(true)
+                    .center()
+                    .disable_drag_drop_handler()
+                    .data_directory(webview_dir);
+
+            if let Some(icon) = app.default_window_icon() {
+                builder = builder.icon(icon.clone())?;
+            }
+
+            builder.build()?;
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             load_config,
             save_config,

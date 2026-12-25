@@ -11,19 +11,7 @@
   },
   "app": {
     "withGlobalTauri": true,
-    "windows": [
-      {
-        "label": "main",
-        "title": "RaceKickStarter",
-        "width": 1100,
-        "height": 740,
-        "minWidth": 860,
-        "minHeight": 580,
-        "resizable": true,
-        "center": true,
-        "dragDropEnabled": false
-      }
-    ],
+    "windows": [],
     "security": {
       "csp": null
     }

@@ -19,12 +19,18 @@
 
 前往 [Releases](../../releases) 页面获取最新版本：
 
-- **安装包**：`RaceKickStarter_0.1.0_x64-setup.exe`（NSIS）或 `RaceKickStarter_0.1.0_x64_en-US.msi`（MSI）。
+- **安装包**：`RaceKickStarter_0.1.0_x64-setup.exe`（NSIS 用户级安装包，支持自定义安装路径）。
 - **便携版**：解压 `RaceKickStarter-v0.1.0-windows-x64-portable.zip` 到任意目录，保持 `race-kickstarter.exe` 与 `race-kickstarter-runner.exe` 位于同一文件夹即可。
 
 ## 配置存储说明
 
-配置文件保存在 `%LOCALAPPDATA%\RaceKickStarter\config.json`，合成后的快捷方式图标保存在 `%LOCALAPPDATA%\RaceKickStarter\icons\`。桌面快捷方式通过 `--profile "<id>"` 读取最新配置，后续调整启动顺序、延迟或参数后无需重新生成 `.lnk` 文件。
+所有运行时文件均存放在程序安装目录下的 `data\` 子目录中，不依赖 `%APPDATA%` 或 `%LOCALAPPDATA%` 系统路径：
+
+- `data\config.json` — 启动方案、顺序、主题与语言配置
+- `data\icons\` — 合成后的桌面快捷方式 `.ico` 图标
+- `data\webview\` — WebView2 运行时缓存
+
+桌面快捷方式通过 `--profile "<id>"` 读取最新配置，后续调整启动顺序、延迟或参数后无需重新生成 `.lnk` 文件。
 
 ## 从源码构建
 

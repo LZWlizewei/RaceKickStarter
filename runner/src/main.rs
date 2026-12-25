@@ -38,10 +38,12 @@ fn default_enabled() -> bool {
 }
 
 fn default_config_path() -> PathBuf {
-    let base = std::env::var_os("LOCALAPPDATA")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("."));
-    base.join("RaceKickStarter").join("config.json")
+    std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(PathBuf::from))
+        .unwrap_or_else(|| PathBuf::from("."))
+        .join("data")
+        .join("config.json")
 }
 
 fn resolve_working_dir(step: &LaunchStep) -> Option<String> {

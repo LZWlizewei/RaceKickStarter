@@ -19,12 +19,18 @@ Sim racing setups usually require several utilities alongside the simulator itse
 
 Download the latest release from the [Releases](../../releases) page:
 
-- **Installer**: `RaceKickStarter_0.1.0_x64-setup.exe` (NSIS) or `RaceKickStarter_0.1.0_x64_en-US.msi` (MSI).
+- **Installer**: `RaceKickStarter_0.1.0_x64-setup.exe` (NSIS per-user installer supporting custom installation directories).
 - **Portable**: Extract `RaceKickStarter-v0.1.0-windows-x64-portable.zip` to a folder of your choice and keep `race-kickstarter.exe` and `race-kickstarter-runner.exe` in the same directory.
 
 ## How Configuration Works
 
-Settings and profiles are stored in `%LOCALAPPDATA%\RaceKickStarter\config.json`, and generated shortcut icons are written to `%LOCALAPPDATA%\RaceKickStarter\icons\`. Because Desktop shortcuts pass `--profile "<id>"` to `race-kickstarter-runner.exe`, edits to launch order, arguments, or delays take effect immediately without regenerating the `.lnk` file.
+All runtime files live inside `<install_dir>\data\` alongside the executable — nothing is written to Windows `%APPDATA%` or `%LOCALAPPDATA%`:
+
+- `data\config.json` — profiles, sequence order, theme, and language
+- `data\icons\` — composited Desktop shortcut `.ico` files
+- `data\webview\` — WebView2 runtime cache
+
+Because Desktop shortcuts pass `--profile "<id>"` to `race-kickstarter-runner.exe`, edits to launch order, arguments, or delays take effect immediately without regenerating the `.lnk` file.
 
 ## Building from Source
 
