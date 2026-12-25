@@ -66,7 +66,7 @@ jobs:
           Copy-Item README.md $stage/
           Copy-Item README.zh-CN.md $stage/
           New-Item -ItemType Directory -Force -Path "$stage/docs" | Out-Null
-          Copy-Item -Recurse -Force docs/images "$stage/docs/"
+          Copy-Item -Recurse -Force docs/images,docs/reddit "$stage/docs/"
           Compress-Archive -Path "$stage/*" -DestinationPath "RaceKickStarter-$tag-windows-x64-portable.zip" -Force
 
       - name: Generate changelog from git history

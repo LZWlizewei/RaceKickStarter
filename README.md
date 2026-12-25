@@ -12,14 +12,25 @@
 <p align="center">
   <a href="https://github.com/LZWlizewei/RaceKickStarter/releases"><strong>Download for Windows x64</strong></a> ·
   <a href="#create-a-desktop-shortcut">Quick start</a> ·
+  <a href="#one-shortcut-per-sim">Multiple sims</a> ·
   <a href="#add-a-steam-game">Steam games</a> ·
   <a href="#build-from-source">Build from source</a>
 </p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/iracing-dark-en.png">
-  <img src="docs/images/iracing-light-en.png" width="100%" alt="RaceKickStarter showing the iRacing Rig profile with a wheelbase driver, SimHub and iRacing UI in order. A separate Le Mans Ultimate profile sits in the sidebar.">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/reddit/iRacing-shortcuts.png">
+    <img src="docs/reddit/iRacing.gif" width="640" alt="The original iRacing shortcut opens the UI. The new iRacing Rig shortcut starts MOZA Pit House, Crew Chief and iRacing UI in sequence.">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="docs/reddit/iRacing.mp4">10-second demo</a> ·
+  <a href="docs/reddit/iRacing-shortcuts.png">Compare shortcuts</a> ·
+  <a href="docs/reddit/iRacing-profile.png">View profile</a>
+</p>
+
+Checking next week's schedule? Open **iRacing UI** as usual. When you're ready to race, double-click **iRacing Rig** to start your other apps too. The small badge on the game icon tells the two shortcuts apart.
 
 ## Download and install
 
@@ -40,9 +51,14 @@ Choose from 11 languages at the bottom of the sidebar. Under **Appearance**, pic
 
 RaceKickStarter opens with a sample profile called **iRacing Rig**. Click **Browse…** on each card to replace the example path with the program installed on your PC.
 
-- Click **Browse & Add App** to add Crew Chief, an overlay or any other tool.
+- The second card defaults to SimHub. To match the demo above, click **Browse…** on that card, select Crew Chief and rename the card **Crew Chief**.
+- To keep SimHub and add another app, click **Browse & Add App**.
 - If your wheelbase software already starts with Windows, switch it off in the top right of its card to skip it.
-- For a separate setup, click **New** in the sidebar and edit the profile name at the top of the window.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/iracing-dark-en.png">
+  <img src="docs/images/iracing-light-en.png" width="100%" alt="The default iRacing Rig profile starts the wheelbase software, SimHub and iRacing UI in order.">
+</picture>
 
 ### 2. Set the order and timing
 
@@ -56,13 +72,32 @@ The timer starts when Windows receives the launch request. If your wheelbase is 
 
 ### 3. Test the profile and create the shortcut
 
+To use the game's icon, click **Set Primary** on its card. The game can still launch last. To use a custom `.ico` or `.png` instead, click the icon beside the profile name.
+
 Click **Launch Now** to run the sequence and watch the status on each card. Once all your apps open as expected, click **Generate Shortcut**.
 
 ![The iRacing Rig header with the shortcut icon preview, Generate Shortcut and Launch Now](docs/images/shortcut-en.png)
 
 Next time you race, double-click **iRacing Rig** on your desktop. The shortcut runs the saved profile without opening the editor or a console window.
 
-To use the game's icon, click **Set Primary** on its card. This only changes the icon, so the game can still launch last. You can also click the icon beside the profile name to choose a custom `.ico` or `.png` file. RaceKickStarter adds its badge when it creates the shortcut.
+## One shortcut per sim
+
+Click **New** in the sidebar, give the profile a distinct name and add the apps you use with that sim. Click **Generate Shortcut** for each profile.
+
+In this example, **LMU Rig** starts MOZA Pit House, waits **1.5 seconds**, opens SimHub, then waits **1 second** before starting Le Mans Ultimate. The ACC and iRacing shortcuts each keep their own settings.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/reddit/simracing-shortcuts.png">
+    <img src="docs/reddit/simracing.gif" width="640" alt="Separate desktop shortcuts for ACC, Le Mans Ultimate and iRacing, with the launch order for LMU Rig illustrated below.">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="docs/reddit/simracing.mp4">10-second demo</a> ·
+  <a href="docs/reddit/simracing-shortcuts.png">Compare shortcuts</a> ·
+  <a href="docs/reddit/simracing-profile.png">View LMU profile</a>
+</p>
 
 ## Add a Steam game
 

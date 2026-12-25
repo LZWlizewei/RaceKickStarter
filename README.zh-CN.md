@@ -12,14 +12,25 @@
 <p align="center">
   <a href="https://github.com/LZWlizewei/RaceKickStarter/releases"><strong>下载 Windows x64 版</strong></a> ·
   <a href="#创建桌面快捷方式">快速上手</a> ·
+  <a href="#每款游戏一个快捷方式">多游戏配置</a> ·
   <a href="#添加-steam-游戏">Steam 游戏</a> ·
   <a href="#从源码构建">从源码构建</a>
 </p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/iracing-dark-zh.png">
-  <img src="docs/images/iracing-light-zh.png" width="100%" alt="RaceKickStarter 简体中文界面。iRacing Rig 依次启动基座驱动、SimHub 和 iRacing UI，左侧可切换到 Le Mans Ultimate。">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/reddit/iRacing-shortcuts.png">
+    <img src="docs/reddit/iRacing.gif" width="640" alt="原版快捷方式只打开 iRacing UI。新生成的 iRacing Rig 会依次启动 MOZA Pit House、Crew Chief 和 iRacing UI。">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="docs/reddit/iRacing.mp4">10 秒演示</a> ·
+  <a href="docs/reddit/iRacing-shortcuts.png">快捷方式对比图</a> ·
+  <a href="docs/reddit/iRacing-profile.png">查看方案截图</a>
+</p>
+
+想看下周跑哪条赛道，照常打开 **iRacing UI**。准备上车时，双击带角标的 **iRacing Rig**。上图这套方案会先开 MOZA Pit House 和 Crew Chief，再打开 iRacing UI。
 
 ## 下载与安装
 
@@ -40,9 +51,14 @@
 
 打开自带的 **iRacing Rig** 方案，点每张卡片上的 **浏览…**，把示例路径换成你电脑上对应的程序路径。
 
-- 要加 Crew Chief 或其他 Overlay，点 **浏览并添加软件**。
+- 默认方案的第二步是 SimHub。想用上面演示的配置，点这张卡片上的 **浏览…**，改选 Crew Chief，再把卡片名称改成 **Crew Chief**。
+- 想保留 SimHub，再加一个 Overlay，点 **浏览并添加软件**。
 - 如果基座驱动已随 Windows 启动，关掉卡片右上角的开关就能跳过这一步。
-- 想给另一款游戏单独配一套，点左上角的 **新建**，再点顶部的方案名称改名。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/iracing-dark-zh.png">
+  <img src="docs/images/iracing-light-zh.png" width="100%" alt="默认的 iRacing Rig 方案依次启动基座驱动、SimHub 和 iRacing UI。">
+</picture>
 
 ### 2. 调整顺序和等待时间
 
@@ -56,13 +72,32 @@
 
 ### 3. 测试并生成快捷方式
 
+想让快捷方式沿用游戏图标，点游戏卡片上的 **设为主程序**。这只影响图标，游戏仍按列表顺序启动。也可以点方案名称左侧的图标，选择自己的 `.ico` 或 `.png`。
+
 点 **立即启动** 试一次，留意每张卡片上的启动状态。确认程序都能打开后，点 **生成桌面快捷方式**。
 
 ![iRacing Rig 顶部的图标预览、生成桌面快捷方式和立即启动按钮](docs/images/shortcut-zh.png)
 
 下次开赛前，直接双击桌面的 **iRacing Rig** 就行。RaceKickStarter 可以一直关着，启动时也不会弹出命令行窗口。
 
-想让快捷方式沿用游戏图标，点游戏卡片上的 **设为主程序**。这只影响图标，游戏仍按列表顺序启动。也可以点方案名称左侧的图标，选择自己的 `.ico` 或 `.png`。生成时会加上 RaceKickStarter 角标。
+## 每款游戏一个快捷方式
+
+点左上角的 **新建**，把顶部的方案名称改成 **LMU Rig**，再添加这款游戏要用的程序。给每套方案取不同的名字，分别点 **生成桌面快捷方式**。
+
+下图的 **LMU Rig** 先启动 MOZA Pit House，等 **1.5 秒** 打开 SimHub，再等 **1 秒** 启动 Le Mans Ultimate。桌面上的 ACC 和 iRacing 快捷方式各自保留原来的设置。
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/reddit/simracing-shortcuts.png">
+    <img src="docs/reddit/simracing.gif" width="640" alt="ACC、勒芒终极赛和 iRacing 各有独立的桌面快捷方式，下方演示 LMU Rig 的启动顺序。">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="docs/reddit/simracing.mp4">10 秒演示</a> ·
+  <a href="docs/reddit/simracing-shortcuts.png">快捷方式对比图</a> ·
+  <a href="docs/reddit/simracing-profile.png">查看 LMU 方案截图</a>
+</p>
 
 ## 添加 Steam 游戏
 
