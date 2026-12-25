@@ -1,5 +1,6 @@
 use crate::config::{LaunchProfile, LaunchStep};
 use serde::Serialize;
+use std::path::Path;
 use std::time::Duration;
 use tauri::{AppHandle, Emitter};
 
@@ -88,6 +89,31 @@ pub fn launch_in_background(app: AppHandle, profile: LaunchProfile) -> Result<()
     Ok(())
 }
 
+/// Resolves the working directory to match Windows Explorer launch behaviour:
+/// explicit override first; `None` for shortcuts/URIs (preserving `.lnk` Start-In);
+/// otherwise the executable's parent directory.
+fn effective_working_dir(executable: &str, working_dir: &str) -> Option<String> {
+    let explicit = working_dir.trim();
+    if !explicit.is_empty() {
+        return Some(explicit.to_owned());
+    }
+    let exe = executable.trim();
+    if exe.contains("://") {
+        return None;
+    }
+    let path = Path::new(exe);
+    let is_shortcut = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case("lnk") || e.eq_ignore_ascii_case("url"));
+    if is_shortcut {
+        return None;
+    }
+    path.parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .map(|p| p.to_string_lossy().into_owned())
+}
+
 #[cfg(windows)]
 fn spawn_step(step: &LaunchStep) -> Result<(), String> {
     use windows::core::{HSTRING, PCWSTR};
@@ -96,7 +122,7 @@ fn spawn_step(step: &LaunchStep) -> Result<(), String> {
 
     let file = HSTRING::from(step.executable.trim());
     let params = (!step.arguments.trim().is_empty()).then(|| HSTRING::from(step.arguments.trim()));
-    let dir = (!step.working_dir.trim().is_empty()).then(|| HSTRING::from(step.working_dir.trim()));
+    let dir = effective_working_dir(&step.executable, &step.working_dir).map(HSTRING::from);
 
     let params_ptr = params.as_ref().map_or(PCWSTR::null(), |s| PCWSTR(s.as_ptr()));
     let dir_ptr = dir.as_ref().map_or(PCWSTR::null(), |s| PCWSTR(s.as_ptr()));
@@ -120,4 +146,30 @@ fn spawn_step(step: &LaunchStep) -> Result<(), String> {
         ));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::effective_working_dir;
+
+    #[test]
+    fn matches_windows_explorer_working_directory_rules() {
+        assert_eq!(
+            effective_working_dir(r"E:\Games\obs-studio\bin\64bit\obs64.exe", ""),
+            Some(r"E:\Games\obs-studio\bin\64bit".into())
+        );
+        assert_eq!(
+            effective_working_dir(r"E:\Games\obs-studio\bin\64bit\obs64.exe", r"D:\Custom"),
+            Some(r"D:\Custom".into())
+        );
+        assert_eq!(
+            effective_working_dir(r"C:\Users\Public\Desktop\OBS Studio.lnk", ""),
+            None
+        );
+        assert_eq!(
+            effective_working_dir(r"C:\Users\lizew\Desktop\Le Mans Ultimate.url", ""),
+            None
+        );
+        assert_eq!(effective_working_dir("steam://rungameid/2399420", ""), None);
+    }
 }

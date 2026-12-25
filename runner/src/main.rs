@@ -46,6 +46,28 @@ fn default_config_path() -> PathBuf {
         .join("config.json")
 }
 
+fn effective_working_dir(executable: &str, working_dir: &str) -> Option<String> {
+    let explicit = working_dir.trim();
+    if !explicit.is_empty() {
+        return Some(explicit.to_owned());
+    }
+    let exe = executable.trim();
+    if exe.contains("://") {
+        return None;
+    }
+    let path = Path::new(exe);
+    let is_shortcut = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case("lnk") || e.eq_ignore_ascii_case("url"));
+    if is_shortcut {
+        return None;
+    }
+    path.parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .map(|p| p.to_string_lossy().into_owned())
+}
+
 #[cfg(windows)]
 fn spawn_step(step: &LaunchStep) {
     use windows::core::{HSTRING, PCWSTR};
@@ -54,7 +76,7 @@ fn spawn_step(step: &LaunchStep) {
 
     let file = HSTRING::from(step.executable.trim());
     let params = (!step.arguments.trim().is_empty()).then(|| HSTRING::from(step.arguments.trim()));
-    let dir = (!step.working_dir.trim().is_empty()).then(|| HSTRING::from(step.working_dir.trim()));
+    let dir = effective_working_dir(&step.executable, &step.working_dir).map(HSTRING::from);
 
     let params_ptr = params.as_ref().map_or(PCWSTR::null(), |s| PCWSTR(s.as_ptr()));
     let dir_ptr = dir.as_ref().map_or(PCWSTR::null(), |s| PCWSTR(s.as_ptr()));
