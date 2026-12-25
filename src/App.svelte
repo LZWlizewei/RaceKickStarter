@@ -14,6 +14,7 @@
   let config = $state({ theme: "system", language: "en-GB", profiles: [] });
   let activeProfileId = $state(null);
   let iconPreviews = $state({});
+  let appIcons = $state({});
   let stepStatuses = $state({});
   let launchingProfileId = $state(null);
   let isGenerating = $state(false);
@@ -59,6 +60,21 @@
     iconPreviews = { ...iconPreviews, [key]: null };
     const uri = await invoke("preview_badged_icon", { path: key }).catch(() => null);
     iconPreviews = { ...iconPreviews, [key]: uri || null };
+  }
+
+  async function ensureAppIcon(path) {
+    const key = (path || "").trim();
+    if (!key || key in appIcons) return;
+    appIcons = { ...appIcons, [key]: null };
+    const uri = await invoke("preview_app_icon", { path: key }).catch(() => null);
+    appIcons = { ...appIcons, [key]: uri || null };
+  }
+
+  function preloadProfileStepIcons(profile) {
+    if (!profile) return;
+    for (const step of profile.steps) {
+      if (step.executable?.trim()) ensureAppIcon(step.executable);
+    }
   }
 
   async function refreshCommandPreview() {
@@ -114,6 +130,7 @@
       enabled: true,
     };
     activeProfile.steps.push(step);
+    if (executable) ensureAppIcon(executable);
     if (executable && !activeProfile.primaryStepId && !activeProfile.iconPath) {
       activeProfile.primaryStepId = step.id;
       ensureIconPreview(executable);
@@ -164,6 +181,7 @@
       patch.name = stemName(picked);
     }
     updateStep(stepId, patch);
+    ensureAppIcon(picked);
     if (activeProfile.primaryStepId === stepId) {
       ensureIconPreview(picked);
     }
@@ -337,6 +355,7 @@
             return src.path ? ensureIconPreview(src.path) : Promise.resolve();
           })
         );
+        preloadProfileStepIcons(config.profiles[0]);
       } catch (err) {
         showToast(t.toastLoadFailed, String(err), { isError: true });
       }
@@ -359,6 +378,7 @@
     {iconPreviews}
     onSelectProfile={(id) => {
       activeProfileId = id;
+      preloadProfileStepIcons(config.profiles.find((p) => p.id === id));
       refreshCommandPreview();
     }}
     onCreateProfile={createProfile}
@@ -452,11 +472,13 @@
                   {t}
                   {step}
                   index={idx}
+                  appIcon={appIcons[(step.executable || "").trim()] || null}
                   isPrimary={activeProfile.primaryStepId === step.id}
                   statusInfo={stepStatuses[step.id] || null}
                   isDragged={draggedStepId === step.id}
                   dropPosition={dropTargetId === step.id ? dropPosition : null}
                   onUpdate={(patch) => updateStep(step.id, patch)}
+                  onExeBlur={() => ensureAppIcon(step.executable)}
                   onTogglePrimary={() => togglePrimaryStep(step.id)}
                   onRemove={() => removeStep(step.id)}
                   onBrowseExe={() => browseStepExe(step.id)}

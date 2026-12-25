@@ -87,6 +87,34 @@ fn fnv1a_32(data: &[u8]) -> u32 {
     hash
 }
 
+/// Renders a clean 48 px PNG data URI of a source application's own icon (without Kickstarter badge).
+pub fn preview_app_icon_data_uri(source_path: &str) -> Result<String, String> {
+    const SIZE: u32 = 48;
+    let path = Path::new(source_path.trim());
+    if !path.exists() {
+        return Err("Icon source file does not exist.".into());
+    }
+    let extracted = extract_source_rgba(path)?;
+    let mut canvas = RgbaImage::from_pixel(SIZE, SIZE, Rgba([0, 0, 0, 0]));
+
+    let (sw, sh) = (extracted.width().max(1) as f32, extracted.height().max(1) as f32);
+    let scale = (SIZE as f32 / sw).min(SIZE as f32 / sh);
+    let target_w = (sw * scale).round().max(1.0) as u32;
+    let target_h = (sh * scale).round().max(1.0) as u32;
+    let resized = imageops::resize(&extracted, target_w, target_h, FilterType::Lanczos3);
+
+    let offset_x = ((SIZE - target_w) / 2) as i64;
+    let offset_y = ((SIZE - target_h) / 2) as i64;
+    imageops::overlay(&mut canvas, &resized, offset_x, offset_y);
+
+    let mut png_bytes = Vec::new();
+    canvas
+        .write_to(&mut Cursor::new(&mut png_bytes), ImageFormat::Png)
+        .map_err(|e| format!("Failed to encode application icon: {e}"))?;
+    let b64 = base64::engine::general_purpose::STANDARD.encode(png_bytes);
+    Ok(format!("data:image/png;base64,{b64}"))
+}
+
 /// Renders a 128 px PNG data URI preview of a source icon composited with the `01-Apex` badge.
 pub fn preview_badged_data_uri(source_path: &str) -> Result<String, String> {
     let path = Path::new(source_path.trim());
@@ -423,6 +451,15 @@ mod tests {
             Some(PathBuf::from(r"C:\Steam\games\lmu.ico"))
         );
         let _ = fs::remove_file(&tmp);
+    }
+
+    #[test]
+    fn encodes_clean_app_icon_preview_data_uri() {
+        let sample = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("icons")
+            .join("icon.ico");
+        let uri = preview_app_icon_data_uri(&sample.to_string_lossy()).unwrap();
+        assert!(uri.starts_with("data:image/png;base64,"));
     }
 
     #[cfg(windows)]

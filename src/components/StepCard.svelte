@@ -3,11 +3,13 @@
     t,
     step,
     index,
+    appIcon = null,
     isPrimary = false,
     statusInfo = null,
     isDragged = false,
     dropPosition = null,
     onUpdate,
+    onExeBlur,
     onTogglePrimary,
     onRemove,
     onBrowseExe,
@@ -65,6 +67,25 @@
 
   <div class="body">
     <div class="top-row">
+      <div class={["step-app-icon", !appIcon && "is-placeholder"]} aria-hidden="true">
+        {#if appIcon}
+          <img src={appIcon} alt="" />
+        {:else}
+          <svg viewBox="0 0 16 16" fill="none">
+            <rect
+              x="2.2"
+              y="2.5"
+              width="11.6"
+              height="11"
+              rx="2.4"
+              stroke="currentColor"
+              stroke-width="1.3"
+            />
+            <path d="M2.4 5.8h11.2" stroke="currentColor" stroke-width="1.2" />
+          </svg>
+        {/if}
+      </div>
+
       <input
         class="name-input"
         type="text"
@@ -120,6 +141,7 @@
           type="text"
           value={step.executable}
           oninput={(e) => onUpdate({ executable: e.currentTarget.value })}
+          onblur={onExeBlur}
           placeholder={t.appUriPlaceholder}
           spellcheck="false"
         />
@@ -281,6 +303,32 @@
     gap: 8px;
   }
 
+  .step-app-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  .step-app-icon img {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+  }
+
+  .step-app-icon.is-placeholder {
+    background: var(--bg-pill);
+    color: var(--text-muted);
+  }
+
+  .step-app-icon svg {
+    width: 14px;
+    height: 14px;
+  }
+
   .name-input {
     flex: 1;
     min-width: 0;
@@ -292,7 +340,6 @@
     font-size: 14px;
     font-weight: 600;
     padding: 3px 6px;
-    margin-left: -6px;
   }
 
   .name-input:hover {

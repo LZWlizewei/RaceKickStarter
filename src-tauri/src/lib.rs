@@ -82,7 +82,14 @@ async fn pick_folder(initial_dir: Option<String>) -> Option<String> {
         .map(|h| h.path().to_string_lossy().into_owned())
 }
 
-/// Extracts an icon from the given `.exe`, `.lnk`, `.ico`, or `.png` and returns a PNG data URI
+/// Extracts an icon from the given `.exe`, `.lnk`, `.url`, `.ico`, or `.png` and returns a clean
+/// PNG data URI for display next to the step name.
+#[tauri::command]
+fn preview_app_icon(path: String) -> Option<String> {
+    icon::preview_app_icon_data_uri(&path).ok()
+}
+
+/// Extracts an icon from the given `.exe`, `.lnk`, `.url`, `.ico`, or `.png` and returns a PNG data URI
 /// composited with the KICKSTARTER base badge underneath.
 #[tauri::command]
 fn preview_badged_icon(path: String) -> Option<String> {
@@ -123,6 +130,7 @@ pub fn run() {
             pick_executable,
             pick_icon,
             pick_folder,
+            preview_app_icon,
             preview_badged_icon,
         ])
         .run(tauri::generate_context!())
