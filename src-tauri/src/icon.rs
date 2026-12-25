@@ -109,7 +109,7 @@ pub fn preview_badged_data_uri(source_path: &str) -> Result<String, String> {
     Ok(format!("data:image/png;base64,{b64}"))
 }
 
-/// Extracts a clean RGBA icon image from an `.ico`, `.png`, `.exe`, or `.lnk` file.
+/// Extracts a clean RGBA icon image from an `.ico`, `.png`, `.exe`, `.lnk`, or `.url` file.
 pub fn extract_source_rgba(path: &Path) -> Result<RgbaImage, String> {
     let ext = path
         .extension()
@@ -124,6 +124,15 @@ pub fn extract_source_rgba(path: &Path) -> Result<RgbaImage, String> {
         return Ok(trim_transparent_padding(&img));
     }
 
+    // Steam desktop shortcuts (.url) declare their game icon via `IconFile=...`.
+    if ext == "url" {
+        if let Some(icon_file) = parse_url_icon_file(path) {
+            if icon_file.exists() {
+                return extract_source_rgba(&icon_file);
+            }
+        }
+    }
+
     #[cfg(windows)]
     {
         let raw = extract_windows_shell_icon(path)?;
@@ -132,6 +141,23 @@ pub fn extract_source_rgba(path: &Path) -> Result<RgbaImage, String> {
 
     #[cfg(not(windows))]
     Err("Icon extraction from executables is only supported on Windows.".into())
+}
+
+/// Parses `IconFile=<path>` from a Windows `.url` internet shortcut (such as Steam game shortcuts).
+fn parse_url_icon_file(path: &Path) -> Option<PathBuf> {
+    let content = fs::read_to_string(path).ok()?;
+    for line in content.lines() {
+        let trimmed = line.trim();
+        if let Some((key, value)) = trimmed.split_once('=') {
+            if key.trim().eq_ignore_ascii_case("IconFile") {
+                let val = value.trim().trim_matches('"');
+                if !val.is_empty() {
+                    return Some(PathBuf::from(val));
+                }
+            }
+        }
+    }
+    None
 }
 
 #[cfg(windows)]
@@ -382,6 +408,21 @@ mod tests {
         let bytes = build_badged_ico_bytes(&extracted).unwrap();
         // ICO header: reserved=0, type=1, count=10
         assert_eq!(&bytes[0..6], &[0, 0, 1, 0, 10, 0]);
+    }
+
+    #[test]
+    fn parses_steam_url_icon_file() {
+        let tmp = std::env::temp_dir().join("race_kickstarter_steam_test.url");
+        fs::write(
+            &tmp,
+            "[InternetShortcut]\r\nURL=steam://rungameid/2399420\r\nIconIndex=0\r\nIconFile=C:\\Steam\\games\\lmu.ico\r\n",
+        )
+        .unwrap();
+        assert_eq!(
+            parse_url_icon_file(&tmp),
+            Some(PathBuf::from(r"C:\Steam\games\lmu.ico"))
+        );
+        let _ = fs::remove_file(&tmp);
     }
 
     #[cfg(windows)]

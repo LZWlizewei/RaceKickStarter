@@ -49,7 +49,7 @@ fn set_window_theme(window: WebviewWindow, theme: ThemeMode) -> Result<(), Strin
 async fn pick_executable() -> Option<String> {
     rfd::AsyncFileDialog::new()
         .set_title("Select Application")
-        .add_filter("Applications", &["exe", "bat", "cmd", "lnk"])
+        .add_filter("Applications & Shortcuts", &["exe", "bat", "cmd", "lnk", "url"])
         .add_filter("All files", &["*"])
         .pick_file()
         .await
@@ -60,7 +60,7 @@ async fn pick_executable() -> Option<String> {
 async fn pick_icon() -> Option<String> {
     rfd::AsyncFileDialog::new()
         .set_title("Select Custom Icon Source")
-        .add_filter("Icons & Executables", &["ico", "png", "exe", "lnk"])
+        .add_filter("Icons & Applications", &["ico", "png", "exe", "lnk", "url"])
         .add_filter("Icon files (*.ico)", &["ico"])
         .pick_file()
         .await
